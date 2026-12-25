@@ -246,7 +246,7 @@ body,
   top: 58px;
   left: 0;
   bottom: 0;
-  width: 156px;
+  width: 132px;
   z-index: 26;
   background: rgba(5, 13, 30, 0.92);
   border-right: 1px solid rgba(56, 189, 248, 0.2);
@@ -319,7 +319,7 @@ body,
 .admin-drawer {
   position: fixed;
   top: 68px;
-  left: 166px;
+  left: 142px;
   bottom: 72px;
   width: 410px;
   max-width: calc(100vw - 180px);
@@ -1402,9 +1402,43 @@ button:disabled {
   gap: 5px;
 }
 
-/* Push subtitle bar gently above the 52-button hub */
+/* Compact drawer top sub-tabs & clean subtitle dock position */
+.drawer-subtabs {
+  display: flex;
+  gap: 5px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+  background: rgba(5, 13, 30, 0.72);
+}
+
+.drawer-subtabs button {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(11, 25, 52, 0.75);
+  color: #cbd5e1;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drawer-subtabs button.active {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.32), rgba(14, 165, 233, 0.25));
+  border-color: var(--gold-400);
+  color: #fde68a;
+  font-weight: 700;
+}
+
+.cam-chip.icon-only {
+  padding: 6px 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .subtitle-dock {
-  bottom: 175px;
+  bottom: 70px;
 }
 
 /* 3D Character Floating HTML Tags */

@@ -28,25 +28,23 @@ import {
   Activity,
   Briefcase,
   Cpu,
+  ZoomIn,
+  ZoomOut,
+  RotateCw,
+  RotateCcw,
+  Home,
 } from 'lucide-react';
 import { exportReceiptPDF } from '../services/exportEngine';
 
 export const NAV_MODULES = [
-  { id: 'overview', label: 'Tổng quan thành phố', icon: Globe },
-  { id: 'command', label: 'Trung tâm Điều hành', icon: Cpu },
-  { id: 'bank3d', label: 'Ngân hàng 3D', icon: Building2 },
-  { id: 'map', label: 'Bản đồ', icon: MapIcon },
+  { id: 'overview', label: 'Tổng quan', icon: Globe },
+  { id: 'command', label: 'Điều hành', icon: Cpu },
   { id: 'staff', label: 'Nhân sự', icon: Users },
-  { id: 'departments', label: 'Phòng ban', icon: Layers },
-  { id: 'tasks', label: 'Giao nhiệm vụ', icon: ClipboardCheck },
-  { id: 'meeting', label: 'Họp', icon: Video },
-  { id: 'emergency', label: 'Họp khẩn cấp', icon: AlertTriangle, danger: true },
-  { id: 'enterprise', label: 'Quản lý Doanh nghiệp', icon: Briefcase },
-  { id: 'reports', label: 'Báo cáo', icon: BarChart3 },
-  { id: 'payroll', label: 'Tính lương', icon: Wallet },
+  { id: 'tasks', label: 'Giao việc', icon: ClipboardCheck },
+  { id: 'meeting', label: 'Họp AI', icon: Video },
+  { id: 'finance', label: 'Tài chính', icon: Wallet },
   { id: 'customers', label: 'Khách hàng', icon: UserCheck },
-  { id: 'vip', label: 'Đưa đón khách', icon: Car },
-  { id: 'entertainment', label: 'Khu giải trí', icon: Music },
+  { id: 'entertainment', label: 'Giải trí', icon: Music },
   { id: 'settings', label: 'Cài đặt', icon: Settings },
 ];
 
@@ -74,24 +72,21 @@ export function TopHeader({
 
       <div className="header-center-pills">
         <button className="hud-pill" onClick={onFlyCityOverview}>
-          <Globe size={14} /> Toàn cảnh TP
-        </button>
-        <button className="hud-pill gold" onClick={onFlyBankExterior}>
-          <Building2 size={14} /> DQ BANK 1 Sàn
+          <Globe size={14} /> Thành phố
         </button>
         <button
-          className={`hud-pill ${autoModeState?.running ? 'emerald-active' : ''}`}
+          className={`hud-pill ${autoModeState?.running ? 'emerald-active' : 'gold'}`}
           onClick={onToggleAutoModeQuick}
         >
           <Activity size={14} />{' '}
           {autoModeState?.running
             ? autoModeState.paused
               ? 'Auto: Tạm dừng'
-              : `Auto: Đang chạy (${autoModeState.speed}x)`
-            : 'Tự động Vận hành'}
+              : `Auto (${autoModeState.speed}x)`
+            : 'Auto Mode'}
         </button>
         <button className="hud-pill danger" onClick={onTriggerEmergencyQuick}>
-          <AlertTriangle size={14} /> Họp Khẩn Cấp
+          <AlertTriangle size={14} /> Họp Khẩn
         </button>
       </div>
 
@@ -175,43 +170,36 @@ export function LeftNavRail({
 
 export function Bottom3DControlBar({
   viewMode,
-  isolatedFloor,
-  onSetBankView,
-  onFlyCityOverview,
+  autoOrbit360,
+  onToggleRoof,
+  onToggleOrbit360,
+  onZoomIn,
+  onZoomOut,
+  onResetCam,
 }) {
-  const zones = [
-    { id: 1, label: 'Khu Giao dịch' },
-    { id: 2, label: 'Khu Tài chính' },
-    { id: 3, label: 'Khu Quản trị' },
-    { id: 4, label: 'Khu Lãnh đạo' },
-  ];
   return (
     <div className="bottom-3d-bar">
-      <button className="cam-chip" onClick={onFlyCityOverview}>
-        Toàn cảnh TP
+      <button
+        className={`cam-chip ${viewMode === 'open' ? 'active' : ''}`}
+        onClick={onToggleRoof}
+      >
+        {viewMode === 'open' ? 'Xem tòa nhà' : 'Xem bên trong'}
       </button>
       <button
-        className={`cam-chip ${viewMode === 'open' && !isolatedFloor ? 'active' : ''}`}
-        onClick={() => onSetBankView('open', null)}
+        className={`cam-chip ${autoOrbit360 ? 'active' : ''}`}
+        onClick={onToggleOrbit360}
       >
-        Mở mái 1 Sàn
+        <RotateCw size={13} /> 360°
       </button>
-      <button
-        className={`cam-chip ${viewMode === 'exterior' ? 'active' : ''}`}
-        onClick={() => onSetBankView('exterior', null)}
-      >
-        Mái kính Dubai
+      <button className="cam-chip icon-only" onClick={onZoomIn} title="Phóng to">
+        <ZoomIn size={14} />
       </button>
-      <div className="cam-divider" />
-      {zones.map((z) => (
-        <button
-          key={z.id}
-          className={`cam-chip floor ${isolatedFloor === z.id ? 'active' : ''}`}
-          onClick={() => onSetBankView('open', z.id)}
-        >
-          {z.label}
-        </button>
-      ))}
+      <button className="cam-chip icon-only" onClick={onZoomOut} title="Thu nhỏ">
+        <ZoomOut size={14} />
+      </button>
+      <button className="cam-chip" onClick={onResetCam} title="Về vị trí ban đầu">
+        <Home size={13} /> Mặc định
+      </button>
     </div>
   );
 }

@@ -58,35 +58,35 @@ function VehicleMesh({ type = 'sedan', color = '#e2e8f0', accent = '#d4af37', is
   );
 }
 
-// VIP Routes updated to new Boulevard coords -> Grand Entrance at (0, 0.1, 39.5)
+// VIP Routes updated to new Boulevard coords -> Grand Entrance Portico at (0, 0.1, 42.0)
 const VIP_ROUTES = {
   'Khách sạn 5 sao Burj Royal Hotel': [
     new THREE.Vector3(78, 0.1, -60),
     new THREE.Vector3(62, 0.1, -60),
-    new THREE.Vector3(62, 0.1, 39.5),
-    new THREE.Vector3(28, 0.1, 39.5),
-    new THREE.Vector3(0, 0.1, 39.5),
+    new THREE.Vector3(62, 0.1, 42.0),
+    new THREE.Vector3(28, 0.1, 42.0),
+    new THREE.Vector3(0, 0.1, 42.0),
   ],
   'Trung tâm Thương mại Grand Mall': [
     new THREE.Vector3(-78, 0.1, -60),
     new THREE.Vector3(-62, 0.1, -60),
-    new THREE.Vector3(-62, 0.1, 39.5),
-    new THREE.Vector3(-28, 0.1, 39.5),
-    new THREE.Vector3(0, 0.1, 39.5),
+    new THREE.Vector3(-62, 0.1, 42.0),
+    new THREE.Vector3(-28, 0.1, 42.0),
+    new THREE.Vector3(0, 0.1, 42.0),
   ],
   'Khu giải trí & Biểu diễn Dubai': [
     new THREE.Vector3(88, 0.1, 70),
     new THREE.Vector3(62, 0.1, 70),
-    new THREE.Vector3(62, 0.1, 39.5),
-    new THREE.Vector3(26, 0.1, 39.5),
-    new THREE.Vector3(0, 0.1, 39.5),
+    new THREE.Vector3(62, 0.1, 42.0),
+    new THREE.Vector3(26, 0.1, 42.0),
+    new THREE.Vector3(0, 0.1, 42.0),
   ],
   'Công viên & Hồ nước Trung tâm': [
     new THREE.Vector3(-82, 0.1, 70),
     new THREE.Vector3(-62, 0.1, 70),
-    new THREE.Vector3(-62, 0.1, 39.5),
-    new THREE.Vector3(-26, 0.1, 39.5),
-    new THREE.Vector3(0, 0.1, 39.5),
+    new THREE.Vector3(-62, 0.1, 42.0),
+    new THREE.Vector3(-26, 0.1, 42.0),
+    new THREE.Vector3(0, 0.1, 42.0),
   ],
 };
 

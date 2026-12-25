@@ -42,7 +42,7 @@ import {
   CommandCenterPanel,
   EnterprisePanel,
 } from './components/CommandAndEnterprisePanels';
-import { ControlHub52, RoomInfoPopup } from './components/ControlHub52';
+import { RoomInfoPopup } from './components/ControlHub52';
 import { X } from 'lucide-react';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -74,19 +74,23 @@ export default function App() {
   const [enterpriseRecords, setEnterpriseRecords] = useState([]);
   const [autoModeLogs, setAutoModeLogs] = useState([]);
 
-  // UI & Navigation State
+  // UI & Navigation State (Start cleanly with unobstructed 3D viewport!)
   const [activeModule, setActiveModule] = useState('overview');
-  const [drawerOpen, setDrawerOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [overviewSubTab, setOverviewSubTab] = useState('city'); // 'city' | 'rooms' | 'map'
+  const [financeSubTab, setFinanceSubTab] = useState('payroll'); // 'payroll' | 'reports' | 'enterprise'
+  const [customerMainTab, setCustomerMainTab] = useState('sim'); // 'sim' | 'vip'
+  const [meetingSubTab, setMeetingSubTab] = useState('standard'); // 'standard' | 'emergency'
   const [activeRole, setActiveRole] = useState('director'); // 'director' | 'deputy'
   const [toast, setToast] = useState(null);
   const [preselectedTaskEmpId, setPreselectedTaskEmpId] = useState(null);
 
-  // 3D Scene & Camera State (Warm Dubai Golden Hour highlights marble, wood, glass & LEDs)
-  const [timeOfDay, setTimeOfDay] = useState('sunset'); // 'day' | 'sunset' | 'night'
+  // 3D Scene & Camera State (Crisp bright modern Dubai daylight showcases pearl marble, oak, reflecting pools & glass!)
+  const [timeOfDay, setTimeOfDay] = useState('day'); // 'day' | 'sunset' | 'night'
   const [graphicsQuality, setGraphicsQuality] = useState('high');
   const [cameraSensitivity, setCameraSensitivity] = useState(1.0);
   const [showAllLabels, setShowAllLabels] = useState(false);
-  const [viewMode, setViewMode] = useState('open'); // 'open' (1 sàn mở mái) | 'exterior' (đóng mái kính)
+  const [viewMode, setViewMode] = useState('exterior'); // 'exterior' (tòa nhà hoàn chỉnh) | 'open' (mở xem 28 phòng bên trong)
   const [showInterior, setShowInterior] = useState(true);
   const [autoOrbit360, setAutoOrbit360] = useState(false);
   const [autoCameraTour, setAutoCameraTour] = useState(false);
@@ -98,8 +102,8 @@ export default function App() {
   const [enterpriseSubCat, setEnterpriseSubCat] = useState('finance');
   const [isolatedFloor, setIsolatedFloor] = useState(null);
   const [cameraGoal, setCameraGoal] = useState({
-    pos: [0, 56, 94],
-    target: [0, 2, -2],
+    pos: [0, 38, 114],
+    target: [0, 14, 2],
     ts: 0,
   });
 
@@ -246,7 +250,7 @@ export default function App() {
       setViewMode(mode);
       setIsolatedFloor(zone);
       if (mode === 'exterior') {
-        flyCamera([0, 44, 98], [0, 6, 4]);
+        flyCamera([0, 38, 114], [0, 14, 2]);
       } else if (zone === 1) {
         flyCamera([0, 30, 56], [0, 1, 18]);
       } else if (zone === 2) {
@@ -640,7 +644,8 @@ export default function App() {
 
   // ================= 9. TRẢ LƯƠNG 3D ACCOUNTING SIMULATION =================
   const handleRunPayroll3D = async (period = 'Tháng 12/2026') => {
-    setActiveModule('payroll');
+    setActiveModule('finance');
+    setFinanceSubTab('payroll');
     setDrawerOpen(true);
     setPayrollActive(true);
     setPayrollStage({ period, label: 'Bước 1/4: Kiểm duyệt ngày công & giờ làm (32/32 nhân sự)', percent: 25 });
@@ -1309,8 +1314,8 @@ export default function App() {
         setAutoCameraTour(false);
         setViewMode('exterior');
         setIsolatedFloor(null);
-        flyCamera([0, 32, 92], [0, 6, 18]);
-        showToast('Chế độ Xem bên ngoài (Hiện mái kính & mặt tiền)');
+        flyCamera([0, 38, 114], [0, 14, 2]);
+        showToast('Chế độ Xem toàn bộ Tòa nhà DUY QUANG BANK');
         break;
       case '3d-interior':
         setAutoCameraTour(false);
@@ -1364,11 +1369,11 @@ export default function App() {
         setAutoCameraTour(false);
         setFollowedEmployeeId(null);
         setSelectedRoomId(null);
-        setViewMode('open');
+        setViewMode('exterior');
         setShowInterior(true);
         setIsolatedFloor(null);
-        flyCamera([0, 56, 94], [0, 2, -2]);
-        showToast('Đã đưa Camera trở về vị trí ban đầu');
+        flyCamera([0, 38, 114], [0, 14, 2]);
+        showToast('Đã đưa Camera về góc nhìn Tòa nhà DUY QUANG BANK');
         break;
 
       // === NHÓM 2: ĐIỀU HÀNH (10 nút) ===
@@ -1728,7 +1733,12 @@ export default function App() {
           setIsolatedFloor(null);
           handleFlyToLandmark('dq-bank');
         }}
-        onTriggerEmergencyQuick={() => handleSelectModule('emergency')}
+        onTriggerEmergencyQuick={() => {
+          setActiveModule('meeting');
+          setMeetingSubTab('emergency');
+          setDrawerOpen(true);
+          handleSelectRoom(ROOM_MAP['f4-emergency']);
+        }}
       />
 
       {/* BANK-WIDE EMERGENCY ALERT BANNER */}
@@ -1767,18 +1777,57 @@ export default function App() {
           ) : (
             <>
               {activeModule === 'overview' && (
-                <OverviewPanel
-                  employees={employees}
-                  tasks={tasks}
-                  customerSims={customerSims}
-                  vipBookings={vipBookings}
-                  timeOfDay={timeOfDay}
-                  setTimeOfDay={setTimeOfDay}
-                  onFlyToLandmark={handleFlyToLandmark}
-                  onSetBankView={handleSetBankView}
-                  onOpenModule={handleSelectModule}
-                  onTriggerQuickPayroll={() => handleRunPayroll3D('Tháng 12/2026')}
-                />
+                <>
+                  <div className="drawer-subtabs">
+                    <button className={overviewSubTab === 'city' ? 'active' : ''} onClick={() => setOverviewSubTab('city')}>Thành phố</button>
+                    <button className={overviewSubTab === 'rooms' ? 'active' : ''} onClick={() => setOverviewSubTab('rooms')}>28 Phòng</button>
+                    <button className={overviewSubTab === 'map' ? 'active' : ''} onClick={() => setOverviewSubTab('map')}>Bản đồ</button>
+                  </div>
+                  {overviewSubTab === 'city' && (
+                    <OverviewPanel
+                      employees={employees}
+                      tasks={tasks}
+                      customerSims={customerSims}
+                      vipBookings={vipBookings}
+                      timeOfDay={timeOfDay}
+                      setTimeOfDay={setTimeOfDay}
+                      onFlyToLandmark={handleFlyToLandmark}
+                      onSetBankView={handleSetBankView}
+                      onOpenModule={(mod) => {
+                        if (mod === 'emergency') {
+                          setActiveModule('meeting');
+                          setMeetingSubTab('emergency');
+                        } else if (mod === 'vip') {
+                          setActiveModule('customers');
+                          setCustomerMainTab('vip');
+                        } else {
+                          setActiveModule(mod);
+                        }
+                        setDrawerOpen(true);
+                      }}
+                      onTriggerQuickPayroll={() => handleRunPayroll3D('Tháng 12/2026')}
+                    />
+                  )}
+                  {overviewSubTab === 'rooms' && (
+                    <Bank3DPanel
+                      viewMode={viewMode}
+                      isolatedFloor={isolatedFloor}
+                      selectedRoomId={selectedRoomId}
+                      employees={employees}
+                      onSetBankView={handleSetBankView}
+                      onSelectRoom={handleSelectRoom}
+                      onSelectEmployee={handleSelectEmployee}
+                      onFlyToLandmark={handleFlyToLandmark}
+                    />
+                  )}
+                  {overviewSubTab === 'map' && (
+                    <InteractiveMapPanel
+                      onFlyToLandmark={handleFlyToLandmark}
+                      onSelectRoom={handleSelectRoom}
+                      activeVipRide={activeVipRide}
+                    />
+                  )}
+                </>
               )}
 
               {activeModule === 'command' && (
@@ -1896,73 +1945,102 @@ export default function App() {
               )}
 
               {activeModule === 'meeting' && (
-                <SmartMeetingPanel
-                  employees={employees}
-                  meetings={meetings}
-                  activeMeeting={activeMeeting}
-                  liveTranscript={liveTranscript}
-                  onStartMeeting={handleStartMeeting}
-                  onEndMeeting={handleEndMeeting}
-                />
+                <>
+                  <div className="drawer-subtabs">
+                    <button className={meetingSubTab === 'standard' ? 'active' : ''} onClick={() => setMeetingSubTab('standard')}>Họp Hội đồng (6 loại)</button>
+                    <button className={meetingSubTab === 'emergency' ? 'active' : ''} onClick={() => setMeetingSubTab('emergency')}>Họp Khẩn Cấp</button>
+                  </div>
+                  {meetingSubTab === 'standard' ? (
+                    <SmartMeetingPanel
+                      employees={employees}
+                      meetings={meetings}
+                      activeMeeting={activeMeeting}
+                      liveTranscript={liveTranscript}
+                      onStartMeeting={handleStartMeeting}
+                      onEndMeeting={handleEndMeeting}
+                    />
+                  ) : (
+                    <EmergencyMeetingPanel
+                      meetings={meetings}
+                      activeMeeting={activeMeeting}
+                      liveTranscript={liveTranscript}
+                      onStartMeeting={handleStartMeeting}
+                      onEndMeeting={handleEndMeeting}
+                    />
+                  )}
+                </>
               )}
 
-              {activeModule === 'emergency' && (
-                <EmergencyMeetingPanel
-                  meetings={meetings}
-                  activeMeeting={activeMeeting}
-                  liveTranscript={liveTranscript}
-                  onStartMeeting={handleStartMeeting}
-                  onEndMeeting={handleEndMeeting}
-                />
-              )}
-
-              {activeModule === 'reports' && (
-                <ReportsPanel
-                  savedReports={reports}
-                  initialReportType={reportSubType}
-                  onSaveReport={handleSaveReport}
-                  onReadReportAloud={handleReadReportAloud}
-                />
-              )}
-
-              {activeModule === 'payroll' && (
-                <PayrollPanel
-                  employees={employees}
-                  payrollRuns={payrollRuns}
-                  payrollActive={payrollActive}
-                  onRunPayroll3D={handleRunPayroll3D}
-                  onUpdateEmployeeSalary={handleUpdateEmployeeSalary}
-                />
+              {activeModule === 'finance' && (
+                <>
+                  <div className="drawer-subtabs">
+                    <button className={financeSubTab === 'payroll' ? 'active' : ''} onClick={() => setFinanceSubTab('payroll')}>Tính lương 3D</button>
+                    <button className={financeSubTab === 'reports' ? 'active' : ''} onClick={() => setFinanceSubTab('reports')}>Báo cáo PDF/Excel</button>
+                    <button className={financeSubTab === 'enterprise' ? 'active' : ''} onClick={() => setFinanceSubTab('enterprise')}>Doanh nghiệp</button>
+                  </div>
+                  {financeSubTab === 'payroll' && (
+                    <PayrollPanel
+                      employees={employees}
+                      payrollRuns={payrollRuns}
+                      payrollActive={payrollActive}
+                      onRunPayroll3D={handleRunPayroll3D}
+                      onUpdateEmployeeSalary={handleUpdateEmployeeSalary}
+                    />
+                  )}
+                  {financeSubTab === 'reports' && (
+                    <ReportsPanel
+                      savedReports={reports}
+                      initialReportType={reportSubType}
+                      onSaveReport={handleSaveReport}
+                      onReadReportAloud={handleReadReportAloud}
+                    />
+                  )}
+                  {financeSubTab === 'enterprise' && (
+                    <EnterprisePanel
+                      records={enterpriseRecords}
+                      employees={employees}
+                      initialCategory={enterpriseSubCat}
+                      onCreateRecord={handleCreateEnterprise}
+                      onUpdateRecordStatus={handleUpdateEnterpriseStatus}
+                    />
+                  )}
+                </>
               )}
 
               {activeModule === 'customers' && (
-                <CustomerSimulationPanel
-                  customerSims={customerSims}
-                  activeCustomerSim={activeCustomerSim}
-                  initialSubTab={crmSubTab}
-                  crmCustomers={crmCustomers}
-                  crmAppointments={crmAppointments}
-                  crmComplaints={crmComplaints}
-                  crmSurveys={crmSurveys}
-                  onStartCustomerSim={handleStartCustomerSim}
-                  onCreateCustomer={handleCreateCrmCustomer}
-                  onCreateAppointment={handleCreateAppointment}
-                  onCreateComplaint={handleCreateComplaint}
-                  onResolveComplaint={handleResolveComplaint}
-                  onCreateSurvey={handleCreateSurvey}
-                />
-              )}
-
-              {activeModule === 'vip' && (
-                <VipShuttlePanel
-                  vipBookings={vipBookings}
-                  activeVipRide={activeVipRide}
-                  fleetMaintenance={fleetMaintenance}
-                  onDispatchVipCar={handleDispatchVipCar}
-                  onFlyToParking={() => handleFlyToLandmark('vip-parking')}
-                  onCreateMaintenance={handleCreateMaintenance}
-                  onCompleteMaintenance={handleCompleteMaintenance}
-                />
+                <>
+                  <div className="drawer-subtabs">
+                    <button className={customerMainTab === 'sim' ? 'active' : ''} onClick={() => setCustomerMainTab('sim')}>Khách hàng & CRM</button>
+                    <button className={customerMainTab === 'vip' ? 'active' : ''} onClick={() => setCustomerMainTab('vip')}>Xe VIP 3D & Bảo dưỡng</button>
+                  </div>
+                  {customerMainTab === 'sim' ? (
+                    <CustomerSimulationPanel
+                      customerSims={customerSims}
+                      activeCustomerSim={activeCustomerSim}
+                      initialSubTab={crmSubTab}
+                      crmCustomers={crmCustomers}
+                      crmAppointments={crmAppointments}
+                      crmComplaints={crmComplaints}
+                      crmSurveys={crmSurveys}
+                      onStartCustomerSim={handleStartCustomerSim}
+                      onCreateCustomer={handleCreateCrmCustomer}
+                      onCreateAppointment={handleCreateAppointment}
+                      onCreateComplaint={handleCreateComplaint}
+                      onResolveComplaint={handleResolveComplaint}
+                      onCreateSurvey={handleCreateSurvey}
+                    />
+                  ) : (
+                    <VipShuttlePanel
+                      vipBookings={vipBookings}
+                      activeVipRide={activeVipRide}
+                      fleetMaintenance={fleetMaintenance}
+                      onDispatchVipCar={handleDispatchVipCar}
+                      onFlyToParking={() => handleFlyToLandmark('vip-parking')}
+                      onCreateMaintenance={handleCreateMaintenance}
+                      onCompleteMaintenance={handleCompleteMaintenance}
+                    />
+                  )}
+                </>
               )}
 
               {activeModule === 'entertainment' && (
@@ -2039,28 +2117,18 @@ export default function App() {
         }}
       />
 
-      {/* 52 FUNCTIONAL BUTTONS COMMAND HUB (6 GROUPS) */}
-      <ControlHub52
-        activeFlags={{
-          '3d-orbit': autoOrbit360,
-          '3d-auto-cam': autoCameraTour,
-          '3d-hide-roof': viewMode === 'open',
-          '3d-exterior': viewMode === 'exterior',
-          '3d-show-interior': showInterior,
-          'ops-auto-start': autoModeState.running && !autoModeState.paused,
-          'ops-auto-pause': autoModeState.running && autoModeState.paused,
-          'ai-voice-on': voiceEnabled,
-          'ai-voice-off': !voiceEnabled,
-        }}
-        onAction={handle52Action}
-      />
-
-      {/* FLOATING BOTTOM 3D CAMERA & ZONE QUICK CONTROLS */}
+      {/* CLEAN COMPACT 3D CAMERA PILL BAR (ONLY ESSENTIAL CONTROLS!) */}
       <Bottom3DControlBar
         viewMode={viewMode}
-        isolatedFloor={isolatedFloor}
-        onSetBankView={handleSetBankView}
-        onFlyCityOverview={() => handleFlyToLandmark('city-overview')}
+        autoOrbit360={autoOrbit360}
+        onToggleRoof={() => {
+          const next = viewMode === 'open' ? 'exterior' : 'open';
+          handleSetBankView(next, null);
+        }}
+        onToggleOrbit360={() => setAutoOrbit360((v) => !v)}
+        onZoomIn={() => setCameraCommand({ action: 'zoomIn', ts: Date.now() })}
+        onZoomOut={() => setCameraCommand({ action: 'zoomOut', ts: Date.now() })}
+        onResetCam={() => handle52Action('3d-reset-cam')}
       />
 
       {/* FLOATING LIVE 3D SIMULATION TELEMETRY HUD */}

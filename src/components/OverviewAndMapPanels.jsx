@@ -163,19 +163,19 @@ export function Bank3DPanel({
   return (
     <div className="panel-body">
       <div className="section-block">
-        <div className="section-title">Chế độ quan sát Tổ hợp 1 Sàn DUY QUANG BANK</div>
+        <div className="section-title">Chế độ quan sát Tòa nhà DUY QUANG BANK</div>
         <div className="quick-actions-grid">
-          <button
-            className={viewMode === 'open' ? 'btn-gold' : 'btn-secondary'}
-            onClick={() => onSetBankView('open', null)}
-          >
-            <Layers size={15} /> Mở mái 1 Sàn
-          </button>
           <button
             className={viewMode === 'exterior' ? 'btn-gold' : 'btn-secondary'}
             onClick={() => onSetBankView('exterior', null)}
           >
-            <Building2 size={15} /> Đóng mái kính Dubai
+            <Building2 size={15} /> Xem Tòa nhà
+          </button>
+          <button
+            className={viewMode === 'open' ? 'btn-gold' : 'btn-secondary'}
+            onClick={() => onSetBankView('open', null)}
+          >
+            <Layers size={15} /> Xem 28 phòng bên trong
           </button>
         </div>
       </div>

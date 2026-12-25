@@ -24,22 +24,23 @@ export function createSignTexture(
   canvas.height = height;
   const ctx = canvas.getContext('2d');
 
-  // Refined satin metallic navy gradient
+  // Sleek modern glass-navy metallic plaque
   const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, bg);
-  grad.addColorStop(0.5, '#0f203d');
-  grad.addColorStop(1, bg);
+  grad.addColorStop(0, '#0a1933');
+  grad.addColorStop(0.5, '#122952');
+  grad.addColorStop(1, '#0a1933');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle brushed metal horizontal sheen
-  ctx.fillStyle = 'rgba(255,255,255,0.035)';
-  ctx.fillRect(0, 0, width, height * 0.42);
+  // Subtle modern architectural top highlight bar
+  ctx.fillStyle = border;
+  ctx.fillRect(0, 0, width, Math.max(6, height * 0.05));
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  ctx.fillRect(0, 0, width, height * 0.46);
 
-  // Thin prestigious brushed brass frame
-  ctx.strokeStyle = border;
-  ctx.lineWidth = Math.max(4, height * 0.03);
-  ctx.strokeRect(8, 8, width - 16, height - 16);
+  ctx.strokeStyle = 'rgba(245, 208, 97, 0.55)';
+  ctx.lineWidth = Math.max(3, height * 0.022);
+  ctx.strokeRect(4, 4, width - 8, height - 8);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -64,9 +65,9 @@ export function createSignTexture(
   return tex;
 }
 
-// Realistic Italian Calacatta White-Gold Veined Marble Floor
-export function createMarbleFloorTexture(tint = '#f3efe6') {
-  const key = `calacatta|${tint}`;
+// Bright Luminous Italian Statuario Pearl-White Marble Floor
+export function createMarbleFloorTexture(tint = '#f8fafd') {
+  const key = `statuario|${tint}`;
   if (textureCache.has(key)) return textureCache.get(key);
 
   const canvas = document.createElement('canvas');
@@ -77,32 +78,32 @@ export function createMarbleFloorTexture(tint = '#f3efe6') {
   ctx.fillStyle = tint;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Organic soft stone clouds
-  for (let i = 0; i < 24; i++) {
+  // Soft pearlescent sheen clouds
+  for (let i = 0; i < 20; i++) {
     const gx = (i * 97) % 512;
     const gy = (i * 131) % 512;
-    const rad = 50 + (i % 4) * 35;
+    const rad = 55 + (i % 4) * 35;
     const g = ctx.createRadialGradient(gx, gy, 5, gx, gy, rad);
-    g.addColorStop(0, 'rgba(180, 168, 148, 0.13)');
+    g.addColorStop(0, 'rgba(186, 206, 232, 0.11)');
     g.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 512);
   }
 
-  // Delicate Calacatta grey & warm champagne gold marble veins
-  for (let v = 0; v < 14; v++) {
+  // Delicate silver-blue & warm champagne Statuario veining
+  for (let v = 0; v < 12; v++) {
     ctx.beginPath();
-    ctx.strokeStyle = v % 3 === 0 ? 'rgba(196, 162, 89, 0.22)' : 'rgba(130, 138, 150, 0.17)';
-    ctx.lineWidth = v % 4 === 0 ? 2.2 : 1.1;
-    const sy = (v * 39) % 512;
+    ctx.strokeStyle = v % 3 === 0 ? 'rgba(212, 175, 55, 0.19)' : 'rgba(148, 163, 184, 0.18)';
+    ctx.lineWidth = v % 4 === 0 ? 2.0 : 1.0;
+    const sy = (v * 43) % 512;
     ctx.moveTo(0, sy);
-    ctx.bezierCurveTo(140, sy + ((v % 2 ? 1 : -1) * 48), 320, sy + ((v % 3 ? -1 : 1) * 55), 512, (sy + 35) % 512);
+    ctx.bezierCurveTo(150, sy + ((v % 2 ? 1 : -1) * 44), 320, sy + ((v % 3 ? -1 : 1) * 48), 512, (sy + 32) % 512);
     ctx.stroke();
   }
 
-  // Crisp large-format stone tile grout lines (4x4 slabs per tile)
-  ctx.strokeStyle = 'rgba(150, 142, 128, 0.28)';
-  ctx.lineWidth = 2;
+  // Crisp ultra-thin modern rectified marble joints
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+  ctx.lineWidth = 1.5;
   for (let i = 0; i <= 512; i += 128) {
     ctx.beginPath();
     ctx.moveTo(i, 0);
@@ -123,9 +124,9 @@ export function createMarbleFloorTexture(tint = '#f3efe6') {
   return tex;
 }
 
-// Rich Warm Dark Walnut Wood Parquet (for Executive Suites, VIP & Boardroom)
-export function createWoodFloorTexture(base = '#593a24') {
-  const key = `wood|${base}`;
+// Modern Warm Honey-Oak Architectural Wood Parquet
+export function createWoodFloorTexture(base = '#8d6644') {
+  const key = `modernwood|${base}`;
   if (textureCache.has(key)) return textureCache.get(key);
 
   const canvas = document.createElement('canvas');
@@ -139,25 +140,23 @@ export function createWoodFloorTexture(base = '#593a24') {
   const plankH = 32;
   for (let row = 0; row < 16; row++) {
     const shade = (row * 17) % 5;
-    const tones = ['#5a3b24', '#634229', '#4f331f', '#6b472d', '#543721'];
+    const tones = ['#8f6946', '#9a734f', '#825d3c', '#a37b56', '#8a6441'];
     ctx.fillStyle = tones[shade];
     ctx.fillRect(0, row * plankH, 512, plankH - 1);
 
-    // Subtle wood grain fibers
-    ctx.strokeStyle = 'rgba(28, 16, 8, 0.16)';
+    ctx.strokeStyle = 'rgba(60, 38, 18, 0.14)';
     ctx.lineWidth = 1;
-    for (let g = 0; g < 4; g++) {
+    for (let g = 0; g < 3; g++) {
       ctx.beginPath();
-      ctx.moveTo(0, row * plankH + g * 7 + 3);
-      ctx.bezierCurveTo(170, row * plankH + g * 7 + 6, 340, row * plankH + g * 7 + 1, 512, row * plankH + g * 7 + 4);
+      ctx.moveTo(0, row * plankH + g * 9 + 4);
+      ctx.bezierCurveTo(170, row * plankH + g * 9 + 7, 340, row * plankH + g * 9 + 2, 512, row * plankH + g * 9 + 5);
       ctx.stroke();
     }
 
-    // Plank seam
-    ctx.fillStyle = 'rgba(20, 11, 5, 0.45)';
-    ctx.fillRect(0, (row + 1) * plankH - 1, 512, 1.5);
+    ctx.fillStyle = 'rgba(55, 34, 16, 0.32)';
+    ctx.fillRect(0, (row + 1) * plankH - 1, 512, 1.2);
     const jointX = ((row * 173) % 380) + 60;
-    ctx.fillRect(jointX, row * plankH, 1.5, plankH);
+    ctx.fillRect(jointX, row * plankH, 1.2, plankH);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -557,6 +556,141 @@ export function createArtworkTexture(variant = 0) {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+// Luxury Flagship Bank Curtain-Wall Facade Texture (Deep Sapphire Glass + Champagne Mullions + Warm Office Interiors)
+export function createBankFacadeTexture(isNight = false) {
+  const key = `bank-facade|${isNight ? 'night' : 'day'}`;
+  if (textureCache.has(key)) return textureCache.get(key);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Architectural dark sapphire-steel base
+  const bg = ctx.createLinearGradient(0, 0, 0, 512);
+  bg.addColorStop(0, isNight ? '#071226' : '#0f274a');
+  bg.addColorStop(0.5, isNight ? '#0b1c38' : '#1b4172');
+  bg.addColorStop(1, isNight ? '#08142a' : '#102b52');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  const cols = 8;
+  const rows = 8;
+  const cw = 512 / cols;
+  const rh = 512 / rows;
+
+  for (let r = 0; r < rows; r++) {
+    // Solid architectural stone/aluminum floor slab spandrel band
+    ctx.fillStyle = isNight ? '#1e293b' : '#e2e8f0';
+    ctx.fillRect(0, r * rh, 512, 11);
+    ctx.fillStyle = '#c9a23f';
+    ctx.fillRect(0, r * rh + 11, 512, 2.5);
+
+    for (let c = 0; c < cols; c++) {
+      const seed = (r * 17 + c * 31) % 11;
+      const x = c * cw + 5;
+      const y = r * rh + 16;
+      const w = cw - 10;
+      const h = rh - 20;
+
+      // Sky-reflective glass pane gradient
+      const paneGrad = ctx.createLinearGradient(x, y, x + w, y + h);
+      if (isNight) {
+        if (seed < 5) {
+          paneGrad.addColorStop(0, '#fef08a');
+          paneGrad.addColorStop(0.55, '#eab308');
+          paneGrad.addColorStop(1, '#78350f');
+        } else if (seed < 8) {
+          paneGrad.addColorStop(0, '#7dd3fc');
+          paneGrad.addColorStop(1, '#0c4a6e');
+        } else {
+          paneGrad.addColorStop(0, '#132a4f');
+          paneGrad.addColorStop(1, '#09152b');
+        }
+      } else {
+        if (seed < 3) {
+          paneGrad.addColorStop(0, '#bae6fd');
+          paneGrad.addColorStop(0.45, '#38bdf8');
+          paneGrad.addColorStop(1, '#1e3a8a');
+        } else if (seed < 7) {
+          paneGrad.addColorStop(0, '#93c5fd');
+          paneGrad.addColorStop(0.5, '#2563eb');
+          paneGrad.addColorStop(1, '#0f274a');
+        } else {
+          paneGrad.addColorStop(0, '#e0f2fe');
+          paneGrad.addColorStop(0.55, '#60a5fa');
+          paneGrad.addColorStop(1, '#172554');
+        }
+      }
+      ctx.fillStyle = paneGrad;
+      ctx.fillRect(x, y, w, h);
+
+      // Crisp diagonal sky reflection sheen
+      ctx.fillStyle = isNight ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w * 0.65, y);
+      ctx.lineTo(x, y + h * 0.72);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Vertical metallic champagne mullions
+  ctx.fillStyle = isNight ? '#334155' : '#cbd5e1';
+  for (let c = 0; c <= cols; c++) {
+    ctx.fillRect(c * cw - 2, 0, 4, 512);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+// Rooftop VIP Helipad Texture for Solid Bank Roof Deck
+export function createHelipadTexture() {
+  const key = 'helipad-dq';
+  if (textureCache.has(key)) return textureCache.get(key);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#1e293b';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Outer safety ring
+  ctx.strokeStyle = '#f5d061';
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.arc(256, 256, 214, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner subtle ring
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(256, 256, 178, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Bold "H" emblem
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(172, 138, 38, 236);
+  ctx.fillRect(302, 138, 38, 236);
+  ctx.fillRect(172, 236, 168, 38);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
   textureCache.set(key, tex);
   return tex;
 }

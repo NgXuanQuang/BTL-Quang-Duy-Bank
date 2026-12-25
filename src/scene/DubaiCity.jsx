@@ -64,21 +64,21 @@ function CentralFountain({ isNight }) {
   });
 
   return (
-    <group position={[0, 0, 52]}>
+    <group position={[0, 0, 54.4]}>
       <mesh position={[0, 0.14, 0]} receiveShadow>
-        <cylinderGeometry args={[12.5, 13.2, 0.28, 40]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.35} metalness={0.15} />
+        <cylinderGeometry args={[8.8, 9.2, 0.28, 40]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.3} metalness={0.18} />
       </mesh>
       <mesh position={[0, 0.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[12.5, 0.18, 12, 48]} />
+        <torusGeometry args={[8.8, 0.16, 12, 48]} />
         <meshStandardMaterial ref={ledRingRef} color="#f5d061" emissive="#38bdf8" emissiveIntensity={isNight ? 2.2 : 0.9} />
       </mesh>
       <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[8.4, 8.8, 0.75, 36]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.3} metalness={0.4} />
+        <cylinderGeometry args={[6.8, 7.2, 0.72, 36]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.28} metalness={0.45} />
       </mesh>
       <mesh position={[0, 0.82, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[7.9, 36]} />
+        <circleGeometry args={[6.4, 36]} />
         <meshStandardMaterial color="#0ea5e9" emissive="#0284c7" emissiveIntensity={isNight ? 1.25 : 0.4} roughness={0.1} metalness={0.35} />
       </mesh>
       <group ref={ringRef} position={[0, 1.3, 0]}>
@@ -785,18 +785,31 @@ export default function DubaiCity({ timeOfDay, onSelectLandmark, onSelectBuildin
 
   return (
     <group>
+      {/* Modern landscaped urban ground instead of flat sand */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
         <planeGeometry args={[480, 480]} />
-        <meshStandardMaterial color={isNight ? '#0a1020' : '#d6cbb8'} roughness={0.95} />
+        <meshStandardMaterial color={isNight ? '#0a1220' : '#cfd7df'} roughness={0.92} />
       </mesh>
 
+      {/* Lush Manicured Emerald Park Buffers framing the Bank Plaza */}
+      {[
+        { pos: [0, 0.02, -48], args: [110, 0.06, 11] },
+        { pos: [-53, 0.02, 8], args: [8, 0.06, 108] },
+        { pos: [53, 0.02, 8], args: [8, 0.06, 108] },
+      ].map((lawn, idx) => (
+        <mesh key={idx} position={lawn.pos} receiveShadow>
+          <boxGeometry args={lawn.args} />
+          <meshStandardMaterial color={isNight ? '#0f3622' : '#256c3d'} roughness={0.9} />
+        </mesh>
+      ))}
+
       <mesh position={[0, 0.03, 12]} receiveShadow>
-        <boxGeometry args={[114, 0.08, 116]} />
+        <boxGeometry args={[112, 0.08, 114]} />
         <meshStandardMaterial
           map={plazaTex}
-          color={isNight ? '#8a94a8' : '#efeae0'}
-          roughness={0.55}
-          metalness={0.08}
+          color={isNight ? '#94a3b8' : '#f4f6f9'}
+          roughness={0.42}
+          metalness={0.1}
         />
       </mesh>
 
@@ -806,9 +819,9 @@ export default function DubaiCity({ timeOfDay, onSelectLandmark, onSelectBuildin
         <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={isNight ? 1.8 : 0.5} />
       </mesh>
 
-      {/* VIP Portico Driveway */}
-      <mesh position={[0, 0.08, 39.5]} receiveShadow>
-        <boxGeometry args={[124, 0.06, 6.4]} />
+      {/* VIP Portico Driveway (Cleanly positioned between Mirror Reflecting Pools and Musical Fountain!) */}
+      <mesh position={[0, 0.08, 42.0]} receiveShadow>
+        <boxGeometry args={[124, 0.06, 5.0]} />
         <meshStandardMaterial color="#273244" roughness={0.75} />
       </mesh>
 

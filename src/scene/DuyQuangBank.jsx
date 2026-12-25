@@ -16,6 +16,8 @@ import {
   createWayfindingTexture,
   createArtworkTexture,
   createSignTexture,
+  createBankFacadeTexture,
+  createHelipadTexture,
 } from '../utils/textures';
 
 // Realistic Multi-Layer Potted Indoor Ficus Tree
@@ -510,34 +512,41 @@ function BankRoom({
         />
       </mesh>
 
-      {/* Architectural Plaster Back Wall + Walnut Baseboard + Brass Cornice + Ceiling LED Bar */}
+      {/* Sleek Modern Architectural Plaster Wall (Pure Pearl White + Warm Oak Accent Slats + Recessed LED) */}
       <mesh position={[0, wallH / 2, -room.d / 2 + 0.08]} castShadow receiveShadow>
         <boxGeometry args={[room.w - 0.16, wallH, 0.14]} />
         <meshStandardMaterial
-          color={room.type === 'emergency' ? '#242936' : room.type === 'executive' ? '#ece6da' : '#f1ede4'}
-          roughness={0.72}
+          color={room.type === 'emergency' ? '#1e2536' : '#f8fafc'}
+          roughness={0.55}
         />
       </mesh>
-      <mesh position={[0, 0.14, -room.d / 2 + 0.16]}>
-        <boxGeometry args={[room.w - 0.2, 0.16, 0.03]} />
-        <meshStandardMaterial color="#4a2e1b" roughness={0.4} />
+      {/* Modern Vertical Warm Oak Wood-Slat Accent Panel behind center of wall */}
+      {room.type !== 'emergency' && (
+        <mesh position={[0, wallH / 2, -room.d / 2 + 0.16]}>
+          <boxGeometry args={[Math.min(room.w * 0.42, 4.6), wallH - 0.35, 0.04]} />
+          <meshStandardMaterial color="#9a714d" roughness={0.45} />
+        </mesh>
+      )}
+      <mesh position={[0, 0.11, -room.d / 2 + 0.16]}>
+        <boxGeometry args={[room.w - 0.2, 0.12, 0.03]} />
+        <meshStandardMaterial color="#c9a23f" metalness={0.82} roughness={0.22} />
       </mesh>
       <CeilingLedBar
-        position={[0, wallH + 0.04, -room.d / 2 + 0.28]}
-        width={Math.min(room.w - 1.2, 8.5)}
+        position={[0, wallH + 0.04, -room.d / 2 + 0.24]}
+        width={Math.min(room.w - 1.2, 8.8)}
         isNight={isNight}
       />
 
-      {/* Side Glass Office Partitions */}
+      {/* Ultra-Slim Modern Frameless Crystal Glass Side Partitions with Brushed-Champagne Trim */}
       {[-room.w / 2 + 0.08, room.w / 2 - 0.08].map((sx, idx) => (
         <group key={idx} position={[sx, 0, 0]}>
           <mesh position={[0, wallH / 2, 0]}>
-            <boxGeometry args={[0.08, wallH, room.d - 0.24]} />
-            <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.24} roughness={0.08} metalness={0.18} />
+            <boxGeometry args={[0.06, wallH, room.d - 0.24]} />
+            <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.22} roughness={0.04} metalness={0.18} />
           </mesh>
           <mesh position={[0, wallH, 0]}>
-            <boxGeometry args={[0.12, 0.06, room.d - 0.2]} />
-            <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.25} />
+            <boxGeometry args={[0.08, 0.04, room.d - 0.2]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.22} />
           </mesh>
         </group>
       ))}
@@ -949,7 +958,8 @@ function ArchitecturalBankDeco({ isNight }) {
       {[
         [-18.0, 19.8],
         [18.0, 19.8],
-        [0, 4.7],
+        [-12.5, 4.7],
+        [12.5, 4.7],
         [0, -9.8],
       ].map(([wx, wz], idx) => (
         <group key={idx} position={[wx, BASE_Y, wz]}>
@@ -968,17 +978,363 @@ function ArchitecturalBankDeco({ isNight }) {
         </group>
       ))}
 
+      {/* Modern Central Circular Indoor Marble & Brass Feature Island (Centerpiece of the 1-Story Pavilion!) */}
+      <group position={[0, BASE_Y, 4.7]}>
+        <mesh position={[0, 0.14, 0]} receiveShadow castShadow>
+          <cylinderGeometry args={[3.2, 3.4, 0.26, 36]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.18} metalness={0.15} />
+        </mesh>
+        <mesh position={[0, 0.28, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[3.22, 0.07, 10, 40]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} emissive="#f5d061" emissiveIntensity={isNight ? 0.9 : 0.25} />
+        </mesh>
+        {/* Inner glowing water reflection ring + sculptural central ornamental tree */}
+        <mesh position={[0, 0.29, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[2.5, 32]} />
+          <meshStandardMaterial color="#0ea5e9" emissive="#38bdf8" emissiveIntensity={isNight ? 0.85 : 0.25} roughness={0.08} metalness={0.35} />
+        </mesh>
+        <IndoorPlant position={[0, 0.26, 0]} scale={1.25} />
+      </group>
+
       {/* Lush Architectural Planters along Grand Marble Concourse */}
-      {[-38, -20, 20, 38].map((px, i) => (
+      {[-38, -22, 22, 38].map((px, i) => (
         <IndoorPlant key={i} position={[px, BASE_Y, 4.7]} scale={1.12} />
       ))}
 
-      {/* Warm 3200K Luxury Interior Architectural Lighting */}
-      <pointLight position={[-30, 12, 20]} color="#fff7e6" intensity={3.2} distance={72} decay={1.6} />
-      <pointLight position={[30, 12, 20]} color="#fff7e6" intensity={3.2} distance={72} decay={1.6} />
-      <pointLight position={[-30, 12, -16]} color="#fff4dc" intensity={3.2} distance={72} decay={1.6} />
-      <pointLight position={[30, 12, -16]} color="#fff4dc" intensity={3.2} distance={72} decay={1.6} />
-      <pointLight position={[0, 14, 4]} color="#ffffff" intensity={2.8} distance={80} decay={1.6} />
+      {/* Bright Modern Architectural Gallery Lighting */}
+      <pointLight position={[-30, 13, 20]} color="#ffffff" intensity={3.4} distance={76} decay={1.5} />
+      <pointLight position={[30, 13, 20]} color="#ffffff" intensity={3.4} distance={76} decay={1.5} />
+      <pointLight position={[-30, 13, -16]} color="#fffaf0" intensity={3.4} distance={76} decay={1.5} />
+      <pointLight position={[30, 13, -16]} color="#fffaf0" intensity={3.4} distance={76} decay={1.5} />
+      <pointLight position={[0, 16, 4]} color="#f0f9ff" intensity={3.2} distance={85} decay={1.5} />
+    </group>
+  );
+}
+
+// Solid Monumental Modern Dubai Bank Building Shell (NO Glass Roof — 100% Real Solid Landmark Architecture!)
+function SolidBankBuildingShell({ isNight, crownSignTex, crestTex, onEnterInterior }) {
+  const facadeTex = useMemo(() => {
+    const t = createBankFacadeTexture(isNight).clone();
+    t.needsUpdate = true;
+    t.repeat.set(3, 1.5);
+    return t;
+  }, [isNight]);
+
+  const towerFacadeTex = useMemo(() => {
+    const t = createBankFacadeTexture(isNight).clone();
+    t.needsUpdate = true;
+    t.repeat.set(2, 3.2);
+    return t;
+  }, [isNight]);
+
+  const helipadTex = useMemo(() => createHelipadTexture(), []);
+  const beaconRef = useRef();
+
+  useFrame(({ clock }) => {
+    if (beaconRef.current) {
+      beaconRef.current.emissiveIntensity = 1.1 + Math.sin(clock.getElapsedTime() * 3.2) * 1.1;
+    }
+  });
+
+  const handleClick = (e) => {
+    e.stopPropagation();
+    if (onEnterInterior) onEnterInterior();
+  };
+
+  return (
+    <group onClick={handleClick}>
+      {/* === 1. SOLID ARCHITECTURAL PODIUM ROOF DECK (y = 4.45 -> 5.6, ZERO GLASS ROOF!) === */}
+      <mesh position={[0, 4.78, -1.0]} castShadow receiveShadow>
+        <boxGeometry args={[94.2, 0.72, 75.8]} />
+        <meshStandardMaterial color="#e5eaf0" roughness={0.55} metalness={0.12} />
+      </mesh>
+      {/* Solid White Architectural Parapet Wall framing the Podium Roof Terrace */}
+      {[
+        { pos: [0, 5.45, 36.85], args: [94.6, 0.72, 0.48] },
+        { pos: [0, 5.45, -38.85], args: [94.6, 0.72, 0.48] },
+        { pos: [-47.05, 5.45, -1.0], args: [0.48, 0.72, 76.2] },
+        { pos: [47.05, 5.45, -1.0], args: [0.48, 0.72, 76.2] },
+      ].map((p, idx) => (
+        <mesh key={idx} position={p.pos} castShadow receiveShadow>
+          <boxGeometry args={p.args} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.25} metalness={0.2} />
+        </mesh>
+      ))}
+      {/* Brushed Gold Top Parapet Cap Rail */}
+      {[
+        { pos: [0, 5.84, 36.85], args: [94.8, 0.08, 0.54] },
+        { pos: [0, 5.84, -38.85], args: [94.8, 0.08, 0.54] },
+        { pos: [-47.05, 5.84, -1.0], args: [0.54, 0.08, 76.4] },
+        { pos: [47.05, 5.84, -1.0], args: [0.54, 0.08, 76.4] },
+      ].map((r, idx) => (
+        <mesh key={idx} position={r.pos}>
+          <boxGeometry args={r.args} />
+          <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
+        </mesh>
+      ))}
+
+      {/* Landscaped Sky-Garden Planter Strips on the Solid Podium Terrace */}
+      {[
+        { pos: [-30, 5.32, 32.8], args: [24, 0.42, 3.2] },
+        { pos: [30, 5.32, 32.8], args: [24, 0.42, 3.2] },
+        { pos: [-42.5, 5.32, -1.0], args: [3.2, 0.42, 54] },
+        { pos: [42.5, 5.32, -1.0], args: [3.2, 0.42, 54] },
+      ].map((g, idx) => (
+        <group key={idx} position={g.pos}>
+          <mesh castShadow>
+            <boxGeometry args={g.args} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.28, 0]}>
+            <boxGeometry args={[g.args[0] - 0.6, 0.28, g.args[2] - 0.6]} />
+            <meshStandardMaterial color={isNight ? '#14532d' : '#2d7a47'} roughness={0.85} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* === 2. WIDE EXECUTIVE MID-RISE BUILDING VOLUME (y = 5.1 -> 15.2, 76m x 52m) === */}
+      <group position={[0, 5.1, -2.0]}>
+        {/* Main Reflective Curtain-Wall Facade Body */}
+        <mesh position={[0, 4.9, 0]} castShadow receiveShadow>
+          <boxGeometry args={[74.4, 9.8, 50.4]} />
+          <meshStandardMaterial
+            map={facadeTex}
+            metalness={0.72}
+            roughness={0.16}
+            emissive={isNight ? '#1e3a5f' : '#0f172a'}
+            emissiveIntensity={isNight ? 0.45 : 0.06}
+          />
+        </mesh>
+        {/* Solid White Stone Architectural Corner Cladding Piers */}
+        {[
+          [-37.3, 4.9, 25.3],
+          [37.3, 4.9, 25.3],
+          [-37.3, 4.9, -25.3],
+          [37.3, 4.9, -25.3],
+        ].map(([cx, cy, cz], idx) => (
+          <mesh key={idx} position={[cx, cy, cz]} castShadow>
+            <boxGeometry args={[2.6, 10.1, 2.6]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.22} metalness={0.18} />
+          </mesh>
+        ))}
+        {/* Sleek White Vertical Sun-Shading Fins + Gold Edge Trim across Front & Rear Mid-Rise */}
+        {[-30, -20, -10, 0, 10, 20, 30].map((fx, idx) => (
+          <React.Fragment key={idx}>
+            <mesh position={[fx, 4.9, 25.45]} castShadow>
+              <boxGeometry args={[0.55, 9.9, 0.85]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.2} metalness={0.25} />
+            </mesh>
+            <mesh position={[fx, 4.9, -25.45]} castShadow>
+              <boxGeometry args={[0.55, 9.9, 0.85]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.2} metalness={0.25} />
+            </mesh>
+          </React.Fragment>
+        ))}
+        {/* Horizontal Brushed-Gold & White Mid-Rise Cornice Bands */}
+        {[4.8, 9.85].map((hy, idx) => (
+          <group key={idx} position={[0, hy, 0]}>
+            <mesh castShadow>
+              <boxGeometry args={[76.6, 0.56, 52.6]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.2} metalness={0.25} />
+            </mesh>
+            <mesh position={[0, -0.32, 0]}>
+              <boxGeometry args={[76.8, 0.14, 52.8]} />
+              <meshStandardMaterial
+                color="#d4af37"
+                metalness={0.92}
+                roughness={0.16}
+                emissive="#f5d061"
+                emissiveIntensity={isNight ? 1.55 : 0.35}
+              />
+            </mesh>
+          </group>
+        ))}
+        {/* Solid Mid-Rise Terrace Roof Deck & Green Planter Strips */}
+        <mesh position={[0, 10.15, 0]} receiveShadow>
+          <boxGeometry args={[75.8, 0.35, 51.8]} />
+          <meshStandardMaterial color="#dce4ee" roughness={0.55} />
+        </mesh>
+        {[-32, 32].map((gx, idx) => (
+          <mesh key={idx} position={[gx, 10.48, 0]}>
+            <boxGeometry args={[5.5, 0.36, 44]} />
+            <meshStandardMaterial color={isNight ? '#14532d' : '#2d7a47'} roughness={0.85} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* === 3. ICONIC CENTRAL FLAGSHIP BANK TOWER (y = 15.2 -> 37.5, 44m x 28m) === */}
+      <group position={[0, 15.2, -2.0]}>
+        {/* Main Tower Sapphire Curtain-Wall Core */}
+        <mesh position={[0, 11.1, 0]} castShadow receiveShadow>
+          <boxGeometry args={[43.6, 22.2, 27.6]} />
+          <meshStandardMaterial
+            map={towerFacadeTex}
+            metalness={0.78}
+            roughness={0.14}
+            emissive={isNight ? '#1e3a5f' : '#0f172a'}
+            emissiveIntensity={isNight ? 0.5 : 0.08}
+          />
+        </mesh>
+
+        {/* Sculpted White Vertical Architectural Ribs wrapping the Tower */}
+        {[-16, -8, 0, 8, 16].map((tx, idx) => (
+          <React.Fragment key={idx}>
+            <mesh position={[tx, 11.1, 14.0]} castShadow>
+              <boxGeometry args={[0.58, 22.4, 0.72]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.18} metalness={0.28} />
+            </mesh>
+            <mesh position={[tx, 11.1, -14.0]} castShadow>
+              <boxGeometry args={[0.58, 22.4, 0.72]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.18} metalness={0.28} />
+            </mesh>
+          </React.Fragment>
+        ))}
+
+        {/* Horizontal Champagne-Gold Architectural Sky-Bands along Tower */}
+        {[5.5, 11.2, 16.8, 22.2].map((ty, idx) => (
+          <group key={idx} position={[0, ty, 0]}>
+            <mesh castShadow>
+              <boxGeometry args={[45.2, 0.44, 29.2]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.2} metalness={0.25} />
+            </mesh>
+            <mesh position={[0, -0.26, 0]}>
+              <boxGeometry args={[45.4, 0.14, 29.4]} />
+              <meshStandardMaterial
+                color="#d4af37"
+                metalness={0.92}
+                roughness={0.16}
+                emissive="#f5d061"
+                emissiveIntensity={isNight ? 1.75 : 0.42}
+              />
+            </mesh>
+          </group>
+        ))}
+
+        {/* ICONIC TWIN SCULPTED WING PYLONS flanking Left & Right of the Bank Tower (Dubai Signature Silhouette!) */}
+        {[-23.2, 23.2].map((wx, idx) => (
+          <group key={idx} position={[wx, 12.6, 0]}>
+            {/* Solid White Architectural Wing Fin */}
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[2.8, 27.6, 30.2]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.18} metalness={0.26} />
+            </mesh>
+            {/* Dark Bronze Structural Inset Channel */}
+            <mesh position={[idx === 0 ? -1.45 : 1.45, 0, 0]}>
+              <boxGeometry args={[0.25, 25.4, 24.0]} />
+              <meshStandardMaterial color="#0f1d36" metalness={0.7} roughness={0.25} />
+            </mesh>
+            {/* Front & Rear Illuminated Vertical Champagne-Gold Accent Blades */}
+            <mesh position={[0, 0, 15.22]}>
+              <boxGeometry args={[0.52, 27.2, 0.24]} />
+              <meshStandardMaterial
+                color="#d4af37"
+                metalness={0.92}
+                roughness={0.14}
+                emissive="#f5d061"
+                emissiveIntensity={isNight ? 2.1 : 0.55}
+              />
+            </mesh>
+            <mesh position={[0, 0, -15.22]}>
+              <boxGeometry args={[0.52, 27.2, 0.24]} />
+              <meshStandardMaterial
+                color="#d4af37"
+                metalness={0.92}
+                roughness={0.14}
+                emissive="#f5d061"
+                emissiveIntensity={isNight ? 2.1 : 0.55}
+              />
+            </mesh>
+            {/* Sleek Twin Rooftop Architectural Lighting Spires */}
+            <mesh position={[0, 17.2, 0]} castShadow>
+              <cylinderGeometry args={[0.14, 0.42, 7.2, 10]} />
+              <meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.18} />
+            </mesh>
+            <mesh position={[0, 21.0, 0]}>
+              <sphereGeometry args={[0.35, 10, 10]} />
+              <meshStandardMaterial
+                ref={idx === 0 ? beaconRef : undefined}
+                color="#fef08a"
+                emissive="#f59e0b"
+                emissiveIntensity={2.0}
+              />
+            </mesh>
+          </group>
+        ))}
+
+        {/* === 4. SOLID ARCHITECTURAL ROOFTOP CROWN, VIP HELIPAD & MONUMENTAL DQ BANK SIGNAGE === */}
+        {/* Completely Solid Opaque Rooftop Deck (NO glass roof!) */}
+        <mesh position={[0, 22.65, 0]} receiveShadow castShadow>
+          <boxGeometry args={[45.4, 0.72, 29.4]} />
+          <meshStandardMaterial color="#d8e0ea" roughness={0.5} metalness={0.14} />
+        </mesh>
+        {/* Solid Elevated Architectural Crown Parapet */}
+        {[
+          { pos: [0, 23.75, 14.35], args: [45.8, 1.65, 0.65] },
+          { pos: [0, 23.75, -14.35], args: [45.8, 1.65, 0.65] },
+        ].map((cp, idx) => (
+          <mesh key={idx} position={cp.pos} castShadow>
+            <boxGeometry args={cp.args} />
+            <meshStandardMaterial color="#0b1730" metalness={0.68} roughness={0.22} />
+          </mesh>
+        ))}
+        {/* Glowing Gold Architectural Top Rim */}
+        <mesh position={[0, 24.65, 14.35]}>
+          <boxGeometry args={[46.0, 0.16, 0.72]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.15} emissive="#f5d061" emissiveIntensity={isNight ? 2.1 : 0.55} />
+        </mesh>
+        <mesh position={[0, 24.65, -14.35]}>
+          <boxGeometry args={[46.0, 0.16, 0.72]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.15} emissive="#f5d061" emissiveIntensity={isNight ? 2.1 : 0.55} />
+        </mesh>
+
+        {/* Rooftop VIP Helipad ("H") on Solid Flat Roof */}
+        <group position={[0, 23.06, 0]}>
+          <mesh castShadow receiveShadow>
+            <cylinderGeometry args={[8.8, 9.2, 0.24, 36]} />
+            <meshStandardMaterial color="#334155" roughness={0.6} metalness={0.25} />
+          </mesh>
+          <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[8.4, 36]} />
+            <meshBasicMaterial map={helipadTex} />
+          </mesh>
+        </group>
+
+        {/* GIANT MONUMENTAL ILLUMINATED ROOFTOP "DQ BANK" CROWN SIGN (Front & Rear!) */}
+        <group position={[0, 25.4, 14.85]}>
+          <mesh castShadow>
+            <boxGeometry args={[31.0, 5.2, 0.55]} />
+            <meshStandardMaterial color="#081329" metalness={0.82} roughness={0.18} />
+          </mesh>
+          <mesh position={[0, 0, 0.3]}>
+            <planeGeometry args={[29.8, 4.65]} />
+            <meshBasicMaterial map={crownSignTex} />
+          </mesh>
+        </group>
+        <group position={[0, 25.4, -14.85]} rotation={[0, Math.PI, 0]}>
+          <mesh castShadow>
+            <boxGeometry args={[31.0, 5.2, 0.55]} />
+            <meshStandardMaterial color="#081329" metalness={0.82} roughness={0.18} />
+          </mesh>
+          <mesh position={[0, 0, 0.3]}>
+            <planeGeometry args={[29.8, 4.65]} />
+            <meshBasicMaterial map={crownSignTex} />
+          </mesh>
+        </group>
+
+        {/* Side Wing Illuminated DQ BANK Crest Plaques (East & West) */}
+        <group position={[24.85, 21.8, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <mesh>
+            <planeGeometry args={[18.5, 4.2]} />
+            <meshBasicMaterial map={crestTex} />
+          </mesh>
+        </group>
+        <group position={[-24.85, 21.8, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <mesh>
+            <planeGeometry args={[18.5, 4.2]} />
+            <meshBasicMaterial map={crestTex} />
+          </mesh>
+        </group>
+      </group>
     </group>
   );
 }
@@ -996,17 +1352,17 @@ export default function DuyQuangBank({
   onSelectBank,
 }) {
   const isNight = timeOfDay === 'night';
-  const showGlassRoof = viewMode === 'exterior';
+  const showBuildingShell = viewMode === 'exterior';
 
   const marbleFloorTex = useMemo(() => {
-    const t = createMarbleFloorTexture('#f4f0e6').clone();
+    const t = createMarbleFloorTexture('#f8fafd').clone();
     t.needsUpdate = true;
     t.repeat.set(18, 14);
     return t;
   }, []);
-  const marbleTileTex = useMemo(() => createMarbleFloorTexture('#f7f4ec'), []);
-  const woodTex = useMemo(() => createWoodFloorTexture('#593a24'), []);
-  const carpetTex = useMemo(() => createCarpetFloorTexture('#cfd8e3', '#becad8'), []);
+  const marbleTileTex = useMemo(() => createMarbleFloorTexture('#f9fbfd'), []);
+  const woodTex = useMemo(() => createWoodFloorTexture('#8d6644'), []);
+  const carpetTex = useMemo(() => createCarpetFloorTexture('#dce6f2', '#cddbeb'), []);
   const boardScreenTex = useMemo(() => createDashboardScreenTexture('executive'), []);
   const emergencyScreenTex = useMemo(() => createDashboardScreenTexture('emergency'), []);
   const exchangeBoardTex = useMemo(() => createExchangeRateBoardTexture(), []);
@@ -1022,6 +1378,21 @@ export default function DuyQuangBank({
         subColor: '#f5d061',
         fontSize: 54,
         subFontSize: 28,
+      }),
+    []
+  );
+
+  const crownSignTex = useMemo(
+    () =>
+      createSignTexture('DQ BANK  •  DUY QUANG BANK', 'TRỤ SỞ CHÍNH NGÂN HÀNG THÔNG MINH DUBAI', {
+        width: 1536,
+        height: 256,
+        bg: '#071228',
+        border: '#f5d061',
+        mainColor: '#fde68a',
+        subColor: '#93c5fd',
+        fontSize: 78,
+        subFontSize: 32,
       }),
     []
   );
@@ -1043,72 +1414,132 @@ export default function DuyQuangBank({
 
   return (
     <group position={[0, 0, 0]}>
-      {/* === EXPANDED 1-FLOOR LUXURY MARBLE PLINTH (95.5m x 77.2m) === */}
+      {/* === ULTRA-MODERN SLEEK WHITE-STONE & PEARL-MARBLE 1-STORY PAVILION PLINTH === */}
       <mesh position={[0, 0.1, -1.0]} receiveShadow>
-        <boxGeometry args={[95.5, 0.2, 77.2]} />
-        <meshStandardMaterial color="#dcd5c5" roughness={0.48} />
+        <boxGeometry args={[96.2, 0.2, 77.8]} />
+        <meshStandardMaterial color="#e8edf5" roughness={0.32} metalness={0.12} />
       </mesh>
       <mesh position={[0, 0.28, -1.0]} receiveShadow castShadow>
         <boxGeometry args={[92.8, 0.26, 74.8]} />
-        <meshStandardMaterial map={marbleFloorTex} roughness={0.18} metalness={0.12} />
+        <meshStandardMaterial map={marbleFloorTex} roughness={0.14} metalness={0.16} />
       </mesh>
 
-      {/* Low Limestone Architectural Parapet + Large Glass Facade */}
+      {/* FRONT ARCHITECTURAL MIRROR REFLECTING POOLS (Hồ gương cảnh quan xanh ngọc hai bên cổng chính, gọn trước đường VIP!) */}
+      {[-29.5, 29.5].map((px, idx) => (
+        <group key={idx} position={[px, 0.14, 37.9]}>
+          {/* Pure white architectural stone pool coping */}
+          <mesh position={[0, 0.08, 0]} receiveShadow>
+            <boxGeometry args={[30.4, 0.22, 2.8]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.22} />
+          </mesh>
+          {/* Shimmering turquoise mirror water */}
+          <mesh position={[0, 0.21, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[29.2, 2.0]} />
+            <meshStandardMaterial
+              color="#0ea5e9"
+              emissive="#38bdf8"
+              emissiveIntensity={isNight ? 1.15 : 0.35}
+              roughness={0.04}
+              metalness={0.48}
+            />
+          </mesh>
+          {/* Subtle glowing champagne LED edge inside pool */}
+          <mesh position={[0, 0.22, 1.04]}>
+            <boxGeometry args={[29.4, 0.05, 0.07]} />
+            <meshStandardMaterial color="#fde68a" emissive="#f5d061" emissiveIntensity={isNight ? 1.65 : 0.5} />
+          </mesh>
+          {/* Sleek Modern Architectural Bollard Lights framing the reflecting pool */}
+          {[-13.5, -4.5, 4.5, 13.5].map((bx, bi) => (
+            <group key={bi} position={[bx, 0.2, 1.32]}>
+              <mesh position={[0, 0.36, 0]} castShadow>
+                <cylinderGeometry args={[0.09, 0.11, 0.72, 12]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.25} />
+              </mesh>
+              <mesh position={[0, 0.64, 0]}>
+                <cylinderGeometry args={[0.1, 0.1, 0.14, 12]} />
+                <meshStandardMaterial color="#fef08a" emissive="#fde68a" emissiveIntensity={isNight ? 2.2 : 0.65} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
+
+      {/* Low Sleek Pure-White Architectural Perimeter Base + Frameless Panoramic Glass Curtain */}
       {[
-        { pos: [-46.2, 0.85, -1.0], args: [0.35, 0.85, 74.4] },
-        { pos: [46.2, 0.85, -1.0], args: [0.35, 0.85, 74.4] },
-        { pos: [0, 0.85, -38.2], args: [92.6, 0.85, 0.35] },
-        { pos: [-26.2, 0.85, 36.2], args: [40.2, 0.85, 0.35] },
-        { pos: [26.2, 0.85, 36.2], args: [40.2, 0.85, 0.35] },
+        { pos: [-46.2, 0.65, -1.0], args: [0.32, 0.52, 74.4] },
+        { pos: [46.2, 0.65, -1.0], args: [0.32, 0.52, 74.4] },
+        { pos: [0, 0.65, -38.2], args: [92.6, 0.52, 0.32] },
+        { pos: [-26.2, 0.65, 36.2], args: [40.2, 0.52, 0.32] },
+        { pos: [26.2, 0.65, 36.2], args: [40.2, 0.52, 0.32] },
       ].map((p, i) => (
         <mesh key={i} position={p.pos} castShadow receiveShadow>
           <boxGeometry args={p.args} />
-          <meshStandardMaterial color="#ece6d8" roughness={0.45} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.28} metalness={0.15} />
         </mesh>
       ))}
 
-      {/* Large Crystal Glass Perimeter Walls */}
-      <mesh position={[-46.2, 2.6, -1.0]}>
-        <boxGeometry args={[0.12, 2.65, 74.0]} />
-        <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.22} roughness={0.05} metalness={0.15} />
+      {/* Tall Crystal-Clear Panoramic Curtain Glass Walls */}
+      <mesh position={[-46.2, 2.45, -1.0]}>
+        <boxGeometry args={[0.1, 3.1, 74.0]} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.24} roughness={0.03} metalness={0.22} />
       </mesh>
-      <mesh position={[46.2, 2.6, -1.0]}>
-        <boxGeometry args={[0.12, 2.65, 74.0]} />
-        <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.22} roughness={0.05} metalness={0.15} />
+      <mesh position={[46.2, 2.45, -1.0]}>
+        <boxGeometry args={[0.1, 3.1, 74.0]} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.24} roughness={0.03} metalness={0.22} />
       </mesh>
-      <mesh position={[0, 2.6, -38.2]}>
-        <boxGeometry args={[92.2, 2.65, 0.12]} />
-        <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.24} roughness={0.05} metalness={0.15} />
+      <mesh position={[0, 2.45, -38.2]}>
+        <boxGeometry args={[92.2, 3.1, 0.1]} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.26} roughness={0.03} metalness={0.22} />
       </mesh>
-      {/* Front Flanking Glass Curtain Panels */}
-      <mesh position={[-26.2, 2.6, 36.2]}>
-        <boxGeometry args={[40.0, 2.65, 0.12]} />
-        <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.24} roughness={0.05} metalness={0.15} />
+      <mesh position={[-26.2, 2.45, 36.2]}>
+        <boxGeometry args={[40.0, 3.1, 0.1]} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.26} roughness={0.03} metalness={0.22} />
       </mesh>
-      <mesh position={[26.2, 2.6, 36.2]}>
-        <boxGeometry args={[40.0, 2.65, 0.12]} />
-        <meshPhysicalMaterial color="#dbeafe" transparent opacity={0.24} roughness={0.05} metalness={0.15} />
+      <mesh position={[26.2, 2.45, 36.2]}>
+        <boxGeometry args={[40.0, 3.1, 0.1]} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.26} roughness={0.03} metalness={0.22} />
       </mesh>
 
-      {/* Fluted Travertine Architectural Colonnade */}
-      {[-46.2, -31, -15.5, 15.5, 31, 46.2].map((cx, i) => (
+      {/* Modern Futuristic Sculpted White & Brushed-Gold Architectural Exterior Fins */}
+      {[-46.2, -36, -25, -14, 14, 25, 36, 46.2].map((cx, i) => (
         <React.Fragment key={i}>
-          <mesh position={[cx, 2.15, -38.2]} castShadow>
-            <cylinderGeometry args={[0.38, 0.44, 3.9, 16]} />
-            <meshStandardMaterial color="#f2ede2" roughness={0.38} />
+          <mesh position={[cx, 2.25, -38.35]} castShadow>
+            <boxGeometry args={[0.38, 4.1, 0.85]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.22} metalness={0.25} />
           </mesh>
-          <mesh position={[cx, 2.15, 36.2]} castShadow>
-            <cylinderGeometry args={[0.38, 0.44, 3.9, 16]} />
-            <meshStandardMaterial color="#f2ede2" roughness={0.38} />
+          <mesh position={[cx, 2.25, 36.35]} castShadow>
+            <boxGeometry args={[0.38, 4.1, 0.85]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.22} metalness={0.25} />
           </mesh>
-          <mesh position={[cx, 3.98, 36.2]}>
-            <cylinderGeometry args={[0.48, 0.42, 0.16, 16]} />
-            <meshStandardMaterial color="#c9a23f" metalness={0.85} roughness={0.2} emissive="#f5b942" emissiveIntensity={isNight ? 0.65 : 0.12} />
+          <mesh position={[cx, 2.25, 36.8]}>
+            <boxGeometry args={[0.1, 3.9, 0.08]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} emissive="#f5d061" emissiveIntensity={isNight ? 1.4 : 0.3} />
           </mesh>
         </React.Fragment>
       ))}
+      {/* Continuous Sleek White Architectural Cantilevered Perimeter Fascia Frame (All 4 sides — open top so all 28 rooms stay crystal-visible!) */}
+      {[
+        { pos: [0, 4.22, 36.45], args: [94.8, 0.44, 1.6] },
+        { pos: [0, 4.22, -38.45], args: [94.8, 0.44, 1.6] },
+        { pos: [-46.6, 4.22, -1.0], args: [1.6, 0.44, 76.2] },
+        { pos: [46.6, 4.22, -1.0], args: [1.6, 0.44, 76.2] },
+      ].map((f, idx) => (
+        <mesh key={idx} position={f.pos} castShadow>
+          <boxGeometry args={f.args} />
+          <meshStandardMaterial color="#ffffff" roughness={0.18} metalness={0.28} />
+        </mesh>
+      ))}
+      {/* Continuous Champagne Gold & Ice-Cyan Linear Architectural Cove LEDs along Front & Side Cornice */}
+      <mesh position={[0, 3.98, 37.22]}>
+        <boxGeometry args={[94.6, 0.08, 0.08]} />
+        <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={isNight ? 1.9 : 0.6} />
+      </mesh>
+      <mesh position={[0, 4.46, 37.22]}>
+        <boxGeometry args={[94.6, 0.07, 0.08]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.16} emissive="#f5d061" emissiveIntensity={isNight ? 1.4 : 0.35} />
+      </mesh>
 
-      {/* === GRAND FLAGSHIP ENTRANCE WITH AUTOMATIC SLIDING GLASS DOORS & GLOWING DQ BANK === */}
+      {/* === ULTRA-MODERN CANTILEVERED WING ENTRANCE CANOPY & AUTOMATIC GLASS DOORS === */}
       <group
         position={[0, 0.4, 36.2]}
         onClick={(e) => {
@@ -1118,62 +1549,74 @@ export default function DuyQuangBank({
       >
         <AutomaticSlidingDoors openAmount={doorsOpen ? 1 : 0} />
 
-        <mesh position={[0, -0.15, 2.2]} receiveShadow>
-          <boxGeometry args={[18, 0.22, 3.2]} />
-          <meshStandardMaterial color="#ece6d8" roughness={0.35} />
+        {/* Sleek Floating Marble Bridge Walkway connecting Portico Driveway to Main Sliding Doors */}
+        <mesh position={[0, -0.14, 1.65]} receiveShadow>
+          <boxGeometry args={[14.2, 0.24, 3.3]} />
+          <meshStandardMaterial map={marbleTileTex} color="#ffffff" roughness={0.16} />
         </mesh>
-        <mesh position={[0, 0.03, 0.6]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[6.8, 6.2]} />
-          <meshStandardMaterial color="#0f2347" roughness={0.78} />
+        <mesh position={[0, 0.02, 1.2]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[6.8, 4.2]} />
+          <meshStandardMaterial color="#0f2347" roughness={0.72} />
         </mesh>
 
-        {[-12.2, -6.2, 6.2, 12.2].map((px, idx) => (
-          <group key={idx} position={[px, 0, 2.0]}>
-            <mesh position={[0, 2.35, 0]} castShadow>
-              <cylinderGeometry args={[0.42, 0.5, 4.7, 18]} />
-              <meshStandardMaterial color="#f5f0e6" roughness={0.32} />
+        {/* Sleek Angled Architectural Support Blades (White + Champagne Gold) */}
+        {[-10.2, 10.2].map((px, idx) => (
+          <group key={idx} position={[px, 0, 1.9]}>
+            <mesh position={[0, 2.35, 0]} rotation={[0, 0, idx === 0 ? 0.14 : -0.14]} castShadow>
+              <boxGeometry args={[0.58, 4.75, 1.3]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.18} metalness={0.28} />
             </mesh>
-            <mesh position={[0, 4.6, 0]}>
-              <cylinderGeometry args={[0.56, 0.46, 0.2, 18]} />
-              <meshStandardMaterial color="#d4af37" metalness={0.88} roughness={0.2} />
+            <mesh position={[0, 2.35, 0.68]} rotation={[0, 0, idx === 0 ? 0.14 : -0.14]}>
+              <boxGeometry args={[0.14, 4.55, 0.08]} />
+              <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.15} emissive="#f5d061" emissiveIntensity={isNight ? 1.5 : 0.35} />
             </mesh>
           </group>
         ))}
 
-        {/* Slim Cantilevered Entrance Canopy + Glowing LED Trim */}
-        <mesh position={[0, 4.88, 1.0]} castShadow>
-          <boxGeometry args={[28.0, 0.56, 4.8]} />
-          <meshStandardMaterial color="#101c33" metalness={0.65} roughness={0.25} />
+        {/* Twin Layered Sweeping Ultra-Modern Cantilevered Wing Canopy */}
+        <mesh position={[0, 4.65, 1.5]} castShadow>
+          <boxGeometry args={[30.4, 0.38, 5.4]} />
+          <meshStandardMaterial color="#ffffff" roughness={0.16} metalness={0.32} />
         </mesh>
-        <mesh position={[0, 4.58, 3.35]}>
-          <boxGeometry args={[27.6, 0.09, 0.1]} />
-          <meshStandardMaterial color="#fde68a" emissive="#f5b942" emissiveIntensity={isNight ? 1.6 : 0.45} />
+        <mesh position={[0, 5.05, 1.2]} castShadow>
+          <boxGeometry args={[24.6, 0.22, 4.4]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.2} metalness={0.45} />
+        </mesh>
+        <mesh position={[0, 4.44, 4.22]}>
+          <boxGeometry args={[30.4, 0.12, 0.12]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.15} emissive="#f5d061" emissiveIntensity={isNight ? 1.85 : 0.55} />
         </mesh>
 
-        {/* Main Illuminated Fascia Sign */}
-        <mesh position={[0, 5.82, 3.42]}>
-          <planeGeometry args={[25.5, 2.55]} />
+        {/* Crisp Illuminated Architectural Fascia Sign */}
+        <mesh position={[0, 6.0, 4.18]}>
+          <boxGeometry args={[26.2, 2.48, 0.24]} />
+          <meshStandardMaterial color="#09152b" metalness={0.78} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, 6.0, 4.32]}>
+          <planeGeometry args={[25.4, 2.32]} />
           <meshBasicMaterial map={mainBannerTex} />
         </mesh>
 
-        {/* Prestigious Glowing DQ BANK Emblem Crest on North Wall */}
-        <group position={[0, 5.9, -74.4]}>
-          <mesh position={[0, 0, 0]} castShadow>
-            <boxGeometry args={[19.6, 4.8, 0.9]} />
-            <meshStandardMaterial color="#0b1630" metalness={0.75} roughness={0.22} />
-          </mesh>
-          <mesh position={[0, 0, 0.48]}>
-            <planeGeometry args={[18.8, 4.3]} />
-            <meshBasicMaterial map={crestTex} />
-          </mesh>
-          <mesh position={[0, 0, -0.48]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[18.8, 4.3]} />
-            <meshBasicMaterial map={crestTex} />
-          </mesh>
-        </group>
+        {/* Modern Illuminated DQ BANK Crest on North Back Wall (shown in Interior Cutaway mode only) */}
+        {!showBuildingShell && (
+          <group position={[0, 5.9, -74.4]}>
+            <mesh position={[0, 0, 0]} castShadow>
+              <boxGeometry args={[20.4, 4.8, 0.9]} />
+              <meshStandardMaterial color="#0b1630" metalness={0.78} roughness={0.2} />
+            </mesh>
+            <mesh position={[0, 0, 0.48]}>
+              <planeGeometry args={[19.6, 4.3]} />
+              <meshBasicMaterial map={crestTex} />
+            </mesh>
+            <mesh position={[0, 0, -0.48]} rotation={[0, Math.PI, 0]}>
+              <planeGeometry args={[19.6, 4.3]} />
+              <meshBasicMaterial map={crestTex} />
+            </mesh>
+          </group>
+        )}
 
-        <IndoorPlant position={[-14.2, 0, 2.4]} scale={1.25} />
-        <IndoorPlant position={[14.2, 0, 2.4]} scale={1.25} />
+        <IndoorPlant position={[-12.6, 0, 2.5]} scale={1.25} />
+        <IndoorPlant position={[12.6, 0, 2.5]} scale={1.25} />
       </group>
 
       {/* Corridor Wayfinding Totems, Cove LEDs & Warm Interior Lighting */}
@@ -1201,26 +1644,14 @@ export default function DuyQuangBank({
         />
       ))}
 
-      {/* DECORATIVE LED ARCHITECTURAL ROOF CANOPY (Ẩn/Hiện mái nhà!) */}
-      {showGlassRoof && (
-        <group position={[0, 4.85, -1.0]}>
-          <mesh>
-            <boxGeometry args={[92.8, 0.3, 74.8]} />
-            <meshPhysicalMaterial color="#e0f2fe" metalness={0.22} roughness={0.06} transparent opacity={0.3} />
-          </mesh>
-          {[-34, -17, 0, 17, 34].map((rx, i) => (
-            <group key={i} position={[rx, 0.22, 0]}>
-              <mesh>
-                <boxGeometry args={[0.5, 0.32, 74.8]} />
-                <meshStandardMaterial color="#c9a23f" metalness={0.88} roughness={0.2} />
-              </mesh>
-              <mesh position={[0, -0.18, 0]}>
-                <boxGeometry args={[0.22, 0.06, 74.0]} />
-                <meshStandardMaterial color="#fffbeb" emissive="#fde68a" emissiveIntensity={isNight ? 1.8 : 0.6} />
-              </mesh>
-            </group>
-          ))}
-        </group>
+      {/* SOLID MONUMENTAL MODERN DUBAI BANK BUILDING SHELL (NO GLASS ROOF!) */}
+      {showBuildingShell && (
+        <SolidBankBuildingShell
+          isNight={isNight}
+          crownSignTex={crownSignTex}
+          crestTex={crestTex}
+          onEnterInterior={onSelectBank}
+        />
       )}
     </group>
   );
