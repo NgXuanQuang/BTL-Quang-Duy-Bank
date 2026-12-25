@@ -1,0 +1,35 @@
+{
+  "name": "duy-quang-bank-3d-city",
+  "version": "1.0.0",
+  "description": "DUY QUANG BANK - AI Smart Banking City 3D (Dubai Style)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "node server/index.js",
+    "dev:client": "vite --port 5173 --host",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "preview": "vite preview --port 4173 --host"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.117.3",
+    "@react-three/fiber": "^8.17.10",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^2.5.2",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "recharts": "^2.15.0",
+    "sql.js": "^1.12.0",
+    "three": "^0.170.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "vite": "^6.0.6"
+  }
+}
