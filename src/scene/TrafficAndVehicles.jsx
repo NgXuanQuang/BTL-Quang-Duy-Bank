@@ -1,58 +1,91 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { ExoticSupercarMesh, ExoticSuperbikeMesh, ForgedSupercarWheel } from './SupercarModels';
 
 function VehicleMesh({ type = 'sedan', color = '#e2e8f0', accent = '#d4af37', isNight = false, isVip = false }) {
   const isBus = type === 'bus';
   const isTaxi = type === 'taxi';
-  const bodyW = isBus ? 2.5 : 2.1;
-  const bodyH = isBus ? 2.1 : 0.85;
-  const bodyL = isBus ? 7.4 : isVip ? 5.0 : 4.2;
+  const isMoto = type === 'moto';
 
+  if (isMoto) {
+    return (
+      <ExoticSuperbikeMesh
+        color={color}
+        accent="#f5d061"
+        isNight={isNight}
+        headlightsOn={isNight}
+      />
+    );
+  }
+
+  if (!isBus) {
+    // Dubai Street Supercars, VIP Hypercars & Luxury Taxis!
+    return (
+      <ExoticSupercarMesh
+        color={isTaxi ? '#f5efe0' : color}
+        accent={isTaxi ? '#dc2626' : accent}
+        rimColor={isVip ? '#e5c158' : '#cbd5e1'}
+        caliperColor={isVip ? '#f59e0b' : '#ef4444'}
+        isNight={isNight}
+        headlightsOn={isNight}
+        hasGtWing={isVip || (!isTaxi && color !== '#e2e8f0')}
+        isVip={isVip}
+        scale={isVip ? 1.02 : 0.94}
+      />
+    );
+  }
+
+  // Modern Panoramic Dubai Luxury Electric Metro Bus
+  const bodyW = 2.52;
+  const bodyL = 7.6;
   return (
     <group>
-      <mesh position={[0, bodyH * 0.5 + 0.35, 0]} castShadow>
-        <boxGeometry args={[bodyW, bodyH, bodyL]} />
-        <meshStandardMaterial
-          color={isTaxi ? '#fef3c7' : color}
-          metalness={isBus ? 0.35 : 0.78}
-          roughness={isBus ? 0.45 : 0.18}
-        />
+      {/* Main Glossy Lower Coach Body */}
+      <mesh position={[0, 1.28, 0]} castShadow>
+        <boxGeometry args={[bodyW, 1.92, bodyL]} />
+        <meshPhysicalMaterial color={color} metalness={0.55} roughness={0.22} clearcoat={0.85} />
       </mesh>
-      {!isBus && (
-        <mesh position={[0, bodyH + 0.55, -0.25]} castShadow>
-          <boxGeometry args={[bodyW * 0.86, 0.72, bodyL * 0.52]} />
-          <meshStandardMaterial color={isTaxi ? '#dc2626' : '#0f172a'} metalness={0.85} roughness={0.12} />
+      {/* Wrap-Around Tinted Panoramic Glass Band */}
+      <mesh position={[0, 1.62, 0.15]}>
+        <boxGeometry args={[bodyW + 0.04, 0.92, bodyL - 0.45]} />
+        <meshPhysicalMaterial color="#091529" metalness={0.9} roughness={0.08} clearcoat={1.0} />
+      </mesh>
+      {/* Aerodynamic Roof Pod & Gold Accent Trim */}
+      <mesh position={[0, 2.34, -0.3]}>
+        <boxGeometry args={[2.0, 0.22, 5.4]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.3} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, 0.92, 0]}>
+        <boxGeometry args={[bodyW + 0.06, 0.09, bodyL + 0.04]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
+      </mesh>
+      {/* LED Headlights & Tail Bar */}
+      {[-0.86, 0.86].map((hx, i) => (
+        <mesh key={i} position={[hx, 0.72, bodyL / 2 + 0.03]}>
+          <boxGeometry args={[0.42, 0.16, 0.06]} />
+          <meshStandardMaterial color="#ffffff" emissive="#fef9c3" emissiveIntensity={isNight ? 2.8 : 0.7} />
         </mesh>
-      )}
-      {isVip && (
-        <mesh position={[0, 0.72, 0]}>
-          <boxGeometry args={[bodyW + 0.08, 0.12, bodyL + 0.06]} />
-          <meshStandardMaterial color={accent} metalness={0.92} roughness={0.15} emissive={accent} emissiveIntensity={0.45} />
-        </mesh>
-      )}
-      <mesh position={[-bodyW * 0.32, 0.72, bodyL / 2 + 0.03]}>
-        <boxGeometry args={[0.42, 0.2, 0.08]} />
-        <meshStandardMaterial color="#ffffff" emissive="#fef9c3" emissiveIntensity={isNight ? 2.8 : 0.6} />
-      </mesh>
-      <mesh position={[bodyW * 0.32, 0.72, bodyL / 2 + 0.03]}>
-        <boxGeometry args={[0.42, 0.2, 0.08]} />
-        <meshStandardMaterial color="#ffffff" emissive="#fef9c3" emissiveIntensity={isNight ? 2.8 : 0.6} />
-      </mesh>
-      <mesh position={[0, 0.76, -bodyL / 2 - 0.03]}>
-        <boxGeometry args={[bodyW * 0.85, 0.18, 0.06]} />
-        <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={isNight ? 2.2 : 0.5} />
+      ))}
+      <mesh position={[0, 0.82, -bodyL / 2 - 0.03]}>
+        <boxGeometry args={[2.16, 0.14, 0.05]} />
+        <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={isNight ? 2.2 : 0.6} />
       </mesh>
       {[
-        [-bodyW * 0.5, 0.36, bodyL * 0.32],
-        [bodyW * 0.5, 0.36, bodyL * 0.32],
-        [-bodyW * 0.5, 0.36, -bodyL * 0.32],
-        [bodyW * 0.5, 0.36, -bodyL * 0.32],
-      ].map(([wx, wy, wz], idx) => (
-        <mesh key={idx} position={[wx, wy, wz]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.36, 0.36, 0.25, 12]} />
-          <meshStandardMaterial color="#0f172a" roughness={0.85} />
-        </mesh>
+        [-bodyW * 0.48, 0.44, bodyL * 0.31, false],
+        [bodyW * 0.48, 0.44, bodyL * 0.31, true],
+        [-bodyW * 0.48, 0.44, -bodyL * 0.31, false],
+        [bodyW * 0.48, 0.44, -bodyL * 0.31, true],
+      ].map(([wx, wy, wz, isR], idx) => (
+        <ForgedSupercarWheel
+          key={idx}
+          position={[wx, wy, wz]}
+          radius={0.44}
+          width={0.3}
+          rimColor="#cbd5e1"
+          caliperColor="#38bdf8"
+          isRight={isR}
+        />
       ))}
     </group>
   );
@@ -112,11 +145,13 @@ export default function TrafficAndVehicles({
       // North Boulevard (Z = -60)
       { axis: 'x', lane: -57.2, dir: 1, speed: 13, start: -90, type: 'sedan', color: '#38bdf8' },
       { axis: 'x', lane: -62.8, dir: -1, speed: 10, start: 80, type: 'bus', color: '#1e3a8a' },
-      // East Avenue (X = 62)
+      // East Avenue (X = 62) — includes Motorcycles (Xe máy)!
       { axis: 'z', lane: 64.5, dir: -1, speed: 12.5, start: 95, type: 'taxi', color: '#fef3c7' },
+      { axis: 'z', lane: 64.5, dir: -1, speed: 16.0, start: 12, type: 'moto', color: '#0ea5e9' },
       { axis: 'z', lane: 59.5, dir: 1, speed: 14, start: -85, type: 'sedan', color: '#e2e8f0' },
       // West Avenue (X = -62)
       { axis: 'z', lane: -64.5, dir: 1, speed: 11.5, start: -95, type: 'sedan', color: '#0f172a' },
+      { axis: 'z', lane: -59.5, dir: -1, speed: 15.5, start: -20, type: 'moto', color: '#ef4444' },
       { axis: 'z', lane: -59.5, dir: -1, speed: 13, start: 85, type: 'taxi', color: '#fef3c7' },
     ],
     []

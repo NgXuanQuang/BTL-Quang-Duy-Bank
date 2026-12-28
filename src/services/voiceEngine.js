@@ -4,6 +4,7 @@
 class VoiceEngine {
   constructor() {
     this.enabled = true;
+    this.sfxEnabled = true;
     this.volume = 0.85;
     this.queue = [];
     this.isSpeaking = false;
@@ -43,6 +44,10 @@ class VoiceEngine {
     }
   }
 
+  setSfxEnabled(val) {
+    this.sfxEnabled = Boolean(val);
+  }
+
   setVolume(val) {
     this.volume = Math.max(0, Math.min(1, Number(val)));
   }
@@ -59,7 +64,7 @@ class VoiceEngine {
   }
 
   playTone(freq = 660, duration = 0.16, type = 'sine', gainScale = 0.12) {
-    if (!this.enabled || this.volume <= 0.01) return;
+    if (!this.sfxEnabled || this.volume <= 0.01) return;
     try {
       const ctx = this.getAudioContext();
       if (!ctx) return;
@@ -84,8 +89,99 @@ class VoiceEngine {
     setTimeout(() => this.playTone(880, 0.25, 'triangle', 0.1), 110);
   }
 
+  // Pneumatic automatic glass door swoosh sound
+  playDoorSlide() {
+    if (!this.sfxEnabled || this.volume <= 0.01) return;
+    try {
+      const ctx = this.getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const bufferSize = Math.floor(ctx.sampleRate * 0.42);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.35;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(620, now);
+      filter.frequency.exponentialRampToValueAtTime(1450, now + 0.2);
+      filter.frequency.exponentialRampToValueAtTime(420, now + 0.42);
+      filter.Q.value = 2.4;
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11 * this.volume, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.41);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.42);
+
+      // Subtle door sensor confirmation chime
+      this.playTone(1046.5, 0.12, 'sine', 0.06);
+    } catch {
+      // ignore
+    }
+  }
+
+  // Queue ticket machine touchscreen beep + thermal print chime
+  playTicketBeep() {
+    this.playTone(987.77, 0.09, 'sine', 0.1);
+    setTimeout(() => this.playTone(1318.51, 0.14, 'triangle', 0.11), 95);
+    setTimeout(() => this.playTone(1567.98, 0.16, 'sine', 0.09), 210);
+  }
+
+  // ATM keypad / card feedback
+  playAtmBeep() {
+    this.playTone(1174.66, 0.07, 'square', 0.05);
+  }
+
+  // Subtle futuristic HUD [E] interaction pop
+  playInteractPop() {
+    this.playTone(740, 0.08, 'sine', 0.08);
+    setTimeout(() => this.playTone(987, 0.11, 'sine', 0.07), 55);
+  }
+
+  // Sitting / standing cushion subtle click
+  playChairSit() {
+    this.playTone(260, 0.1, 'triangle', 0.07);
+    setTimeout(() => this.playTone(340, 0.09, 'sine', 0.05), 70);
+  }
+
+  // Transaction success warm luxury chord
+  playSuccessFanfare() {
+    this.playTone(523.25, 0.22, 'triangle', 0.09);
+    setTimeout(() => this.playTone(659.25, 0.24, 'triangle', 0.09), 110);
+    setTimeout(() => this.playTone(783.99, 0.28, 'triangle', 0.1), 220);
+    setTimeout(() => this.playTone(1046.5, 0.42, 'sine', 0.11), 340);
+  }
+
+  // Luxury V12 / Electric Vehicle Engine Ignition SFX
+  playEngineStart() {
+    this.playTone(110, 0.22, 'sawtooth', 0.08);
+    setTimeout(() => this.playTone(165, 0.24, 'triangle', 0.09), 140);
+    setTimeout(() => this.playTone(220, 0.26, 'sine', 0.07), 280);
+  }
+
+  // Realistic Dual-Tone City Car Horn SFX ([H] key while driving)
+  playHorn() {
+    this.playTone(415, 0.26, 'sawtooth', 0.08);
+    this.playTone(523, 0.26, 'sawtooth', 0.07);
+  }
+
+  // Soft Footstep / Jump Landing SFX
+  playJump() {
+    this.playTone(210, 0.11, 'sine', 0.06);
+    setTimeout(() => this.playTone(310, 0.1, 'sine', 0.05), 60);
+  }
+
   playEmergencyAlarm() {
-    if (!this.enabled || this.volume <= 0.01) return;
+    if (!this.sfxEnabled || this.volume <= 0.01) return;
     try {
       const ctx = this.getAudioContext();
       if (!ctx) return;
@@ -254,3 +350,4 @@ class VoiceEngine {
 }
 
 export const voiceEngine = new VoiceEngine();
+export default voiceEngine;

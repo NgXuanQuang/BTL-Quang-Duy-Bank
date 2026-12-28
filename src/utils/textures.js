@@ -694,3 +694,100 @@ export function createHelipadTexture() {
   textureCache.set(key, tex);
   return tex;
 }
+
+// Architectural Fluted Vertical Warm Oak Wood-Slat Panel Texture (Vách nan gỗ sồi cao cấp!)
+export function createWoodSlatTexture() {
+  const key = 'wood-slat-oak-fluted';
+  if (textureCache.has(key)) return textureCache.get(key);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  // Deep acoustic felt backing behind slats
+  ctx.fillStyle = '#1f1610';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const slatCount = 24;
+  const pitch = 512 / slatCount;
+  for (let i = 0; i < slatCount; i++) {
+    const x = i * pitch + 2.5;
+    const w = pitch - 6.5;
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    const toneShift = (i * 19) % 3;
+    if (toneShift === 0) {
+      g.addColorStop(0, '#7c5636');
+      g.addColorStop(0.35, '#a87d56');
+      g.addColorStop(0.8, '#8f6743');
+      g.addColorStop(1, '#5e3f25');
+    } else if (toneShift === 1) {
+      g.addColorStop(0, '#745032');
+      g.addColorStop(0.35, '#9f754f');
+      g.addColorStop(0.8, '#87603e');
+      g.addColorStop(1, '#583b22');
+    } else {
+      g.addColorStop(0, '#825b3a');
+      g.addColorStop(0.35, '#b0845d');
+      g.addColorStop(0.8, '#946b46');
+      g.addColorStop(1, '#634227');
+    }
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, w, 512);
+
+    // Fine natural vertical oak wood grain streaks
+    ctx.strokeStyle = 'rgba(55, 34, 16, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.4, 0);
+    ctx.bezierCurveTo(x + w * 0.65, 170, x + w * 0.25, 340, x + w * 0.5, 512);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+// Shimmering Caustic Water Ripple Texture for Reflecting Pools & Indoor Water Island
+export function createWaterRippleTexture() {
+  const key = 'water-ripple-caustics';
+  if (textureCache.has(key)) return textureCache.get(key);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 512, 512);
+  bg.addColorStop(0, '#0284c7');
+  bg.addColorStop(0.5, '#0ea5e9');
+  bg.addColorStop(1, '#0369a1');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Overlapping soft turquoise-white caustic rings & wave bands
+  for (let i = 0; i < 42; i++) {
+    const cx = (i * 113) % 512;
+    const cy = (i * 179) % 512;
+    const r = 24 + (i % 5) * 14;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(186, 230, 253, 0.28)' : 'rgba(224, 242, 254, 0.18)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 1.45, r * 0.65, (i % 4) * 0.35, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  textureCache.set(key, tex);
+  return tex;
+}

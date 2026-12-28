@@ -18,43 +18,159 @@ import {
   createSignTexture,
   createBankFacadeTexture,
   createHelipadTexture,
+  createWoodSlatTexture,
+  createWaterRippleTexture,
 } from '../utils/textures';
+import { ExoticSupercarMesh } from './SupercarModels';
 
-// Realistic Multi-Layer Potted Indoor Ficus Tree
+// Lush Multi-Leaf Architectural Potted Tropical Palm / Ficus Plant
 function IndoorPlant({ position = [0, 0, 0], scale = 1 }) {
+  const leafAngles = [0, 0.85, 1.7, 2.55, 3.4, 4.25, 5.1, 5.95];
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 0.34, 0]} castShadow>
-        <cylinderGeometry args={[0.36, 0.28, 0.68, 16]} />
-        <meshStandardMaterial color="#f1ede4" roughness={0.35} metalness={0.08} />
+      {/* Sculpted Ceramic Tapered Planter Pot */}
+      <mesh position={[0, 0.34, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.38, 0.27, 0.68, 20]} />
+        <meshStandardMaterial color="#f5f3ee" roughness={0.28} metalness={0.08} />
       </mesh>
-      <mesh position={[0, 0.68, 0]}>
-        <torusGeometry args={[0.35, 0.025, 8, 20]} />
-        <meshStandardMaterial color="#c9a23f" metalness={0.85} roughness={0.22} />
+      {/* Brushed Brass Accent Collar */}
+      <mesh position={[0, 0.67, 0]}>
+        <torusGeometry args={[0.37, 0.024, 10, 24]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
       </mesh>
+      {/* Decorative Dark Soil & White River Pebbles */}
       <mesh position={[0, 0.65, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.33, 14]} />
-        <meshStandardMaterial color="#3b2a1e" roughness={0.95} />
+        <circleGeometry args={[0.35, 16]} />
+        <meshStandardMaterial color="#2f2218" roughness={0.95} />
       </mesh>
-      <mesh position={[0, 1.05, 0]} castShadow>
-        <cylinderGeometry args={[0.045, 0.075, 0.85, 8]} />
+      {/* Twin Natural Organic Wood Stems */}
+      <mesh position={[-0.04, 1.06, 0.02]} rotation={[0.05, 0, 0.06]} castShadow>
+        <cylinderGeometry args={[0.036, 0.062, 0.92, 8]} />
         <meshStandardMaterial color="#5c4028" roughness={0.9} />
       </mesh>
-      <mesh position={[0, 1.55, 0]} castShadow>
-        <sphereGeometry args={[0.42, 12, 10]} />
-        <meshStandardMaterial color="#235c36" roughness={0.78} />
+      <mesh position={[0.06, 1.0, -0.03]} rotation={[-0.06, 0, -0.07]} castShadow>
+        <cylinderGeometry args={[0.03, 0.05, 0.82, 8]} />
+        <meshStandardMaterial color="#4e3621" roughness={0.9} />
       </mesh>
-      <mesh position={[-0.24, 1.38, 0.16]} castShadow>
-        <sphereGeometry args={[0.28, 10, 10]} />
-        <meshStandardMaterial color="#2d6e42" roughness={0.78} />
+      {/* Radiating Botanical Curved Leaf Fronds */}
+      {leafAngles.map((ang, i) => (
+        <group key={i} position={[0, 1.44 + (i % 3) * 0.14, 0]} rotation={[0, ang, 0]}>
+          <mesh position={[0, 0.05, 0.32]} rotation={[0.45 + (i % 2) * 0.2, 0, 0]} scale={[0.55, 0.14, 1.65]} castShadow>
+            <sphereGeometry args={[0.24, 10, 8]} />
+            <meshStandardMaterial color={i % 2 === 0 ? '#1f5e36' : '#2d7a47'} roughness={0.62} />
+          </mesh>
+        </group>
+      ))}
+      {/* Soft Crown Foliage Cluster */}
+      <mesh position={[0, 1.72, 0]} scale={[1.1, 0.72, 1.1]} castShadow>
+        <sphereGeometry args={[0.26, 12, 10]} />
+        <meshStandardMaterial color="#2c7544" roughness={0.65} />
       </mesh>
-      <mesh position={[0.25, 1.42, -0.14]} castShadow>
-        <sphereGeometry args={[0.3, 10, 10]} />
-        <meshStandardMaterial color="#1d4d2d" roughness={0.78} />
+    </group>
+  );
+}
+
+// Sculptural Modern Champagne-Gold Ring Chandelier for Lobby, Atrium & Boardroom
+function ModernRingChandelier({ position = [0, 3.9, 0], radius = 2.2, isNight = false }) {
+  return (
+    <group position={position}>
+      {/* Suspension Cables */}
+      {[0, 2.09, 4.18].map((a, i) => (
+        <mesh key={i} position={[Math.cos(a) * radius * 0.95, 0.25, Math.sin(a) * radius * 0.95]}>
+          <cylinderGeometry args={[0.012, 0.012, 0.5, 6]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+        </mesh>
+      ))}
+      {/* Outer Brushed Gold Ring */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <torusGeometry args={[radius, 0.06, 12, 48]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.16} />
       </mesh>
-      <mesh position={[0.06, 1.82, 0.08]} castShadow>
-        <sphereGeometry args={[0.26, 10, 10]} />
-        <meshStandardMaterial color="#337a49" roughness={0.75} />
+      {/* Glowing Warm Diffuser Underside */}
+      <mesh position={[0, -0.055, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius, 0.036, 10, 48]} />
+        <meshStandardMaterial color="#fffbeb" emissive="#fde68a" emissiveIntensity={isNight ? 2.2 : 1.05} />
+      </mesh>
+      {/* Inner Tiered Accent Ring */}
+      <mesh position={[0, -0.22, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[radius * 0.58, 0.045, 10, 36]} />
+        <meshStandardMaterial color="#e5c158" metalness={0.9} roughness={0.18} emissive="#fef08a" emissiveIntensity={isNight ? 1.5 : 0.65} />
+      </mesh>
+    </group>
+  );
+}
+
+// Standing Warm Brass Architectural Floor Lamp
+function StandingFloorLamp({ position = [0, 0, 0], isNight = false }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.03, 0]}>
+        <cylinderGeometry args={[0.24, 0.26, 0.06, 16]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, 0.95, 0]} castShadow>
+        <cylinderGeometry args={[0.022, 0.028, 1.84, 10]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
+      </mesh>
+      <mesh position={[0, 1.88, 0]} castShadow>
+        <cylinderGeometry args={[0.22, 0.28, 0.36, 18, 1, true]} />
+        <meshStandardMaterial color="#faf5e8" emissive="#fef08a" emissiveIntensity={isNight ? 1.6 : 0.55} roughness={0.65} side={2} />
+      </mesh>
+    </group>
+  );
+}
+
+// Crystal Orchid Floral Vase for Reception & VIP Tables
+function OrchidVase({ position = [0, 0, 0] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.14, 0]} castShadow>
+        <cylinderGeometry args={[0.09, 0.12, 0.28, 14]} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.7} roughness={0.08} metalness={0.1} />
+      </mesh>
+      <mesh position={[0, 0.34, 0]} rotation={[0.14, 0, 0.12]}>
+        <cylinderGeometry args={[0.01, 0.014, 0.36, 6]} />
+        <meshStandardMaterial color="#2d6e42" roughness={0.7} />
+      </mesh>
+      {[
+        [0.05, 0.48, 0.04],
+        [-0.04, 0.44, -0.02],
+        [0.08, 0.42, -0.03],
+        [0.0, 0.53, 0.05],
+      ].map((p, i) => (
+        <mesh key={i} position={p} scale={[1.2, 0.9, 0.6]}>
+          <sphereGeometry args={[0.048, 8, 8]} />
+          <meshStandardMaterial color={i === 3 ? '#fef3c7' : '#ffffff'} roughness={0.35} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+// Velvet Queue Stanchion Pair (Brushed Gold Posts + Draped Navy Velvet Rope)
+function QueueStanchions({ position = [0, 0, 0], width = 4.2 }) {
+  return (
+    <group position={position}>
+      {[-width / 2, width / 2].map((sx, i) => (
+        <group key={i} position={[sx, 0, 0]}>
+          <mesh position={[0, 0.03, 0]}>
+            <cylinderGeometry args={[0.16, 0.18, 0.06, 14]} />
+            <meshStandardMaterial color="#c9a23f" metalness={0.9} roughness={0.18} />
+          </mesh>
+          <mesh position={[0, 0.48, 0]} castShadow>
+            <cylinderGeometry args={[0.026, 0.03, 0.88, 10]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
+          </mesh>
+          <mesh position={[0, 0.95, 0]}>
+            <sphereGeometry args={[0.048, 10, 10]} />
+            <meshStandardMaterial color="#f5d061" metalness={0.92} roughness={0.15} />
+          </mesh>
+        </group>
+      ))}
+      {/* Navy Velvet Barrier Rope */}
+      <mesh position={[0, 0.78, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.024, 0.024, width - 0.12, 10]} />
+        <meshStandardMaterial color="#102a5c" roughness={0.85} />
       </mesh>
     </group>
   );
@@ -151,32 +267,52 @@ function SwivelChair({ position = [0, 0, 0], rotY = 0, leatherColor = '#1c2434',
   );
 }
 
-// Realistic Tufted Leather Lounge Sofa + Pillows
+// Realistic Tufted Leather Lounge Sofa with Brass Legs, Cushions & Silk Pillows
 function LuxurySofa({ position = [0, 0, 0], rotY = 0, width = 3.2, fabricColor = '#1e3252' }) {
+  const segW = (width - 0.5) / 3;
   return (
     <group position={position} rotation={[0, rotY, 0]}>
-      <mesh position={[0, 0.24, 0]} castShadow receiveShadow>
-        <boxGeometry args={[width, 0.28, 1.05]} />
-        <meshStandardMaterial color="#2b1e16" roughness={0.45} />
-      </mesh>
-      <mesh position={[0, 0.44, 0.06]} castShadow>
-        <boxGeometry args={[width - 0.34, 0.18, 0.86]} />
-        <meshStandardMaterial color={fabricColor} roughness={0.62} />
-      </mesh>
-      <mesh position={[0, 0.72, -0.4]} rotation={[-0.1, 0, 0]} castShadow>
-        <boxGeometry args={[width - 0.16, 0.54, 0.22]} />
-        <meshStandardMaterial color={fabricColor} roughness={0.62} />
-      </mesh>
-      {[-width / 2 + 0.12, width / 2 - 0.12].map((ax, i) => (
-        <mesh key={i} position={[ax, 0.56, 0]} castShadow>
-          <boxGeometry args={[0.22, 0.44, 1.02]} />
-          <meshStandardMaterial color={fabricColor} roughness={0.6} />
+      {/* Tapered Brushed Brass Feet */}
+      {[
+        [-width / 2 + 0.14, 0.07, 0.42],
+        [width / 2 - 0.14, 0.07, 0.42],
+        [-width / 2 + 0.14, 0.07, -0.42],
+        [width / 2 - 0.14, 0.07, -0.42],
+      ].map((lp, i) => (
+        <mesh key={i} position={lp}>
+          <cylinderGeometry args={[0.025, 0.018, 0.14, 8]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
         </mesh>
       ))}
-      {[-width * 0.32, width * 0.32].map((px, i) => (
-        <mesh key={i} position={[px, 0.62, -0.18]} rotation={[0.2, i === 0 ? 0.2 : -0.2, 0]}>
-          <boxGeometry args={[0.38, 0.32, 0.14]} />
-          <meshStandardMaterial color="#e8dcc4" roughness={0.8} />
+      {/* Sculpted Walnut Plinth Base */}
+      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, 0.18, 1.04]} />
+        <meshStandardMaterial color="#342217" roughness={0.4} />
+      </mesh>
+      {/* 3 Plush Segmented Seat Cushions */}
+      {[-segW, 0, segW].map((cx, i) => (
+        <mesh key={i} position={[cx, 0.41, 0.06]} castShadow>
+          <boxGeometry args={[segW - 0.04, 0.2, 0.84]} />
+          <meshStandardMaterial color={fabricColor} roughness={0.58} />
+        </mesh>
+      ))}
+      {/* Angled Plush Backrest */}
+      <mesh position={[0, 0.72, -0.4]} rotation={[-0.12, 0, 0]} castShadow>
+        <boxGeometry args={[width - 0.16, 0.56, 0.22]} />
+        <meshStandardMaterial color={fabricColor} roughness={0.58} />
+      </mesh>
+      {/* Sculpted Armrests */}
+      {[-width / 2 + 0.12, width / 2 - 0.12].map((ax, i) => (
+        <mesh key={i} position={[ax, 0.54, 0]} castShadow>
+          <boxGeometry args={[0.22, 0.46, 1.02]} />
+          <meshStandardMaterial color={fabricColor} roughness={0.56} />
+        </mesh>
+      ))}
+      {/* Contrasting Champagne Silk Throw Pillows */}
+      {[-width * 0.34, width * 0.34].map((px, i) => (
+        <mesh key={i} position={[px, 0.62, -0.18]} rotation={[0.24, i === 0 ? 0.25 : -0.25, i === 0 ? -0.08 : 0.08]}>
+          <boxGeometry args={[0.38, 0.34, 0.13]} />
+          <meshStandardMaterial color="#efe3cc" roughness={0.75} />
         </mesh>
       ))}
     </group>
@@ -456,6 +592,7 @@ function BankRoom({
   isNight,
   showInterior,
   woodTex,
+  woodSlatTex,
   carpetTex,
   marbleTileTex,
   boardScreenTex,
@@ -480,6 +617,30 @@ function BankRoom({
   const isWoodRoom = ['executive', 'vip', 'meeting'].includes(room.type);
   const isTechRoom = ['server', 'ai', 'emergency'].includes(room.type);
   const isMarbleRoom = ['reception', 'tellers', 'atm', 'waiting', 'security', 'advisory'].includes(room.type);
+  const isPassThroughRoom = ['f2-credit', 'f2-risk', 'f3-recruitment', 'f3-legal'].includes(room.id);
+
+  // Reception & Tellers have narrowed central feature back walls so wide open marble portals flank both sides!
+  const backWallW =
+    room.type === 'reception'
+      ? 10.6
+      : room.type === 'tellers'
+      ? 23.6
+      : room.w - 0.16;
+
+  // Overhead directional archway sign texture for the two grand portals leading from Reception -> Quầy Giao dịch!
+  const tellerPortalTex = useMemo(() => {
+    if (room.type !== 'reception') return null;
+    return createSignTexture('LỐI VÀO QUẦY GIAO DỊCH', 'TELLER HALL • PHÒNG VIP • TƯ VẤN ↑', {
+      width: 640,
+      height: 120,
+      bg: '#081734',
+      border: '#d4af37',
+      mainColor: '#fef08a',
+      subColor: '#7dd3fc',
+      fontSize: 36,
+      subFontSize: 20,
+    });
+  }, [room.type]);
 
   return (
     <group
@@ -512,44 +673,129 @@ function BankRoom({
         />
       </mesh>
 
-      {/* Sleek Modern Architectural Plaster Wall (Pure Pearl White + Warm Oak Accent Slats + Recessed LED) */}
-      <mesh position={[0, wallH / 2, -room.d / 2 + 0.08]} castShadow receiveShadow>
-        <boxGeometry args={[room.w - 0.16, wallH, 0.14]} />
-        <meshStandardMaterial
-          color={room.type === 'emergency' ? '#1e2536' : '#f8fafc'}
-          roughness={0.55}
-        />
-      </mesh>
-      {/* Modern Vertical Warm Oak Wood-Slat Accent Panel behind center of wall */}
-      {room.type !== 'emergency' && (
-        <mesh position={[0, wallH / 2, -room.d / 2 + 0.16]}>
-          <boxGeometry args={[Math.min(room.w * 0.42, 4.6), wallH - 0.35, 0.04]} />
-          <meshStandardMaterial color="#9a714d" roughness={0.45} />
-        </mesh>
+      {/* Sleek Modern Architectural Back Wall (with Open Portals on Reception/Tellers & Pass-Through Archways!) */}
+      {isPassThroughRoom ? (
+        <group position={[0, 0, -room.d / 2 + 0.08]}>
+          {/* Left & Right Wall Segments flanking a wide 3.6m Open Archway to the next corridor! */}
+          {(() => {
+            const segW = (room.w - 0.16 - 3.6) / 2;
+            const offsetX = 1.8 + segW / 2;
+            return (
+              <>
+                <mesh position={[-offsetX, wallH / 2, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[segW, wallH, 0.14]} />
+                  <meshStandardMaterial color="#f8fafc" roughness={0.55} />
+                </mesh>
+                <mesh position={[offsetX, wallH / 2, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[segW, wallH, 0.14]} />
+                  <meshStandardMaterial color="#f8fafc" roughness={0.55} />
+                </mesh>
+                {/* Brushed-Gold Archway Jamb Pillars */}
+                <mesh position={[-1.8, wallH / 2, 0]}>
+                  <boxGeometry args={[0.1, wallH, 0.2]} />
+                  <meshStandardMaterial color="#d4af37" metalness={0.88} roughness={0.2} />
+                </mesh>
+                <mesh position={[1.8, wallH / 2, 0]}>
+                  <boxGeometry args={[0.1, wallH, 0.2]} />
+                  <meshStandardMaterial color="#d4af37" metalness={0.88} roughness={0.2} />
+                </mesh>
+                <mesh position={[0, wallH + 0.06, 0]}>
+                  <boxGeometry args={[3.76, 0.12, 0.22]} />
+                  <meshStandardMaterial color="#d4af37" metalness={0.88} roughness={0.2} />
+                </mesh>
+              </>
+            );
+          })()}
+        </group>
+      ) : (
+        <>
+          <mesh position={[0, wallH / 2, -room.d / 2 + 0.08]} castShadow receiveShadow>
+            <boxGeometry args={[backWallW, wallH, 0.14]} />
+            <meshStandardMaterial
+              color={room.type === 'emergency' ? '#1e2536' : '#f8fafc'}
+              roughness={0.55}
+            />
+          </mesh>
+          {/* Architectural Fluted Warm Oak Wood-Slat Accent Panel behind center of wall */}
+          {room.type !== 'emergency' && (
+            <mesh position={[0, wallH / 2, -room.d / 2 + 0.16]}>
+              <boxGeometry args={[Math.min(backWallW * 0.48, 5.2), wallH - 0.3, 0.05]} />
+              <meshStandardMaterial map={woodSlatTex} roughness={0.42} />
+            </mesh>
+          )}
+          <mesh position={[0, 0.11, -room.d / 2 + 0.16]}>
+            <boxGeometry args={[backWallW - 0.06, 0.12, 0.03]} />
+            <meshStandardMaterial color="#c9a23f" metalness={0.82} roughness={0.22} />
+          </mesh>
+        </>
       )}
-      <mesh position={[0, 0.11, -room.d / 2 + 0.16]}>
-        <boxGeometry args={[room.w - 0.2, 0.12, 0.03]} />
-        <meshStandardMaterial color="#c9a23f" metalness={0.82} roughness={0.22} />
-      </mesh>
+
+      {/* GRAND ILLUMINATED PORTAL ARCHWAYS flanking Sảnh Lễ Tân -> Quầy Giao Dịch (Left & Right 8.4m Wide!) */}
+      {room.type === 'reception' && (
+        <group position={[0, 0, -room.d / 2 + 0.08]}>
+          {[-9.5, 9.5].map((px, pi) => (
+            <group key={pi} position={[px, 0, 0]}>
+              {/* Overhead Architectural Portal Sign (player walks freely underneath!) */}
+              <mesh position={[0, 2.75, 0]}>
+                <boxGeometry args={[5.4, 0.72, 0.16]} />
+                <meshStandardMaterial color="#0b1933" metalness={0.75} roughness={0.22} />
+              </mesh>
+              <mesh position={[0, 2.75, 0.09]}>
+                <planeGeometry args={[5.15, 0.62]} />
+                <meshBasicMaterial map={tellerPortalTex} />
+              </mesh>
+              <mesh position={[0, 2.75, -0.09]} rotation={[0, Math.PI, 0]}>
+                <planeGeometry args={[5.15, 0.62]} />
+                <meshBasicMaterial map={tellerPortalTex} />
+              </mesh>
+              {/* Glowing Champagne-Gold Floor Guide Strip into Quầy Giao Dịch */}
+              <mesh position={[0, 0.045, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[2.8, 3.6]} />
+                <meshStandardMaterial
+                  color="#f5d061"
+                  emissive="#fbbf24"
+                  emissiveIntensity={isNight ? 0.65 : 0.22}
+                  transparent
+                  opacity={0.32}
+                />
+              </mesh>
+            </group>
+          ))}
+          {/* Sleek Gold Framing Pillars at ends of Central Feature Wall */}
+          {[-5.35, 5.35].map((gx, gi) => (
+            <mesh key={gi} position={[gx, wallH / 2, 0]}>
+              <boxGeometry args={[0.16, wallH + 0.15, 0.24]} />
+              <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
+            </mesh>
+          ))}
+        </group>
+      )}
+
       <CeilingLedBar
         position={[0, wallH + 0.04, -room.d / 2 + 0.24]}
-        width={Math.min(room.w - 1.2, 8.8)}
+        width={Math.min(backWallW - 0.8, 8.8)}
         isNight={isNight}
       />
 
-      {/* Ultra-Slim Modern Frameless Crystal Glass Side Partitions with Brushed-Champagne Trim */}
-      {[-room.w / 2 + 0.08, room.w / 2 - 0.08].map((sx, idx) => (
-        <group key={idx} position={[sx, 0, 0]}>
-          <mesh position={[0, wallH / 2, 0]}>
-            <boxGeometry args={[0.06, wallH, room.d - 0.24]} />
-            <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.22} roughness={0.04} metalness={0.18} />
-          </mesh>
-          <mesh position={[0, wallH, 0]}>
-            <boxGeometry args={[0.08, 0.04, room.d - 0.2]} />
-            <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.22} />
-          </mesh>
-        </group>
-      ))}
+      {/* Side Glass Partitions (Open concourse for Reception & Tellers; half-depth on front concourse rooms so walking sideways is effortless!) */}
+      {room.type !== 'reception' &&
+        room.type !== 'tellers' &&
+        [-room.w / 2 + 0.08, room.w / 2 - 0.08].map((sx, idx) => {
+          const sideD = isMarbleRoom ? 4.2 : room.d - 0.24;
+          const sideZ = isMarbleRoom ? -room.d / 2 + sideD / 2 + 0.14 : 0;
+          return (
+            <group key={idx} position={[sx, 0, sideZ]}>
+              <mesh position={[0, wallH / 2, 0]}>
+                <boxGeometry args={[0.06, wallH, sideD]} />
+                <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.22} roughness={0.04} metalness={0.18} />
+              </mesh>
+              <mesh position={[0, wallH, 0]}>
+                <boxGeometry args={[0.08, 0.04, sideD + 0.04]} />
+                <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.22} />
+              </mesh>
+            </group>
+          );
+        })}
 
       {/* Front Glass Wall with Open Doorway */}
       {!isMarbleRoom && (
@@ -597,6 +843,39 @@ function BankRoom({
                 <boxGeometry args={[11.8, 0.06, 0.05]} />
                 <meshStandardMaterial color="#fde68a" emissive="#fbbf24" emissiveIntensity={1.25} />
               </mesh>
+              {/* Fluted Vertical Brass Accent Strips across Reception Front */}
+              {[-4.5, -2.25, 0, 2.25, 4.5].map((bx, bi) => (
+                <mesh key={bi} position={[bx, 0.52, 0.32]}>
+                  <boxGeometry args={[0.04, 0.84, 0.03]} />
+                  <meshStandardMaterial color="#d4af37" metalness={0.9} roughness={0.18} />
+                </mesh>
+              ))}
+              {/* Dual Curved Reception Monitors, Crystal Orchid Vase, Desk Phone & Brochure Rack */}
+              {[-2.4, 2.4].map((mx, mi) => (
+                <group key={mi} position={[mx, 1.15, -0.55]}>
+                  <mesh position={[0, 0.08, 0]}>
+                    <cylinderGeometry args={[0.03, 0.06, 0.16, 8]} />
+                    <meshStandardMaterial color="#475569" metalness={0.8} roughness={0.22} />
+                  </mesh>
+                  <mesh position={[0, 0.28, 0]} castShadow>
+                    <boxGeometry args={[0.82, 0.42, 0.04]} />
+                    <meshStandardMaterial color="#0f172a" roughness={0.22} metalness={0.5} />
+                  </mesh>
+                  <mesh position={[0, 0.28, -0.025]} rotation={[0, Math.PI, 0]}>
+                    <planeGeometry args={[0.76, 0.36]} />
+                    <meshStandardMaterial map={boardScreenTex} emissiveMap={boardScreenTex} emissive="#ffffff" emissiveIntensity={0.45} />
+                  </mesh>
+                </group>
+              ))}
+              <OrchidVase position={[0, 1.14, -0.15]} />
+              <OrchidVase position={[-5.1, 1.14, -0.1]} />
+              <OrchidVase position={[5.1, 1.14, -0.1]} />
+              {/* Acrylic Desk Nameplate & Brochure Stand */}
+              <mesh position={[0, 1.2, 0.12]} rotation={[-0.25, 0, 0]}>
+                <boxGeometry args={[0.75, 0.14, 0.04]} />
+                <meshStandardMaterial color="#d4af37" metalness={0.88} roughness={0.18} />
+              </mesh>
+              <ModernRingChandelier position={[0, 3.65, 0.2]} radius={2.4} isNight={isNight} />
               <SwivelChair position={[-2.2, 0, -1.45]} rotY={0} />
               <SwivelChair position={[2.2, 0, -1.45]} rotY={0} />
               {/* LIVE ELECTRONIC EXCHANGE RATE & INTEREST RATE BOARD (Bảng tỷ giá / lãi suất!) */}
@@ -621,8 +900,8 @@ function BankRoom({
                   </mesh>
                 </group>
               ))}
-              <IndoorPlant position={[-11.8, 0, -4.0]} scale={1.15} />
-              <IndoorPlant position={[11.8, 0, -4.0]} scale={1.15} />
+              <IndoorPlant position={[-4.8, 0, -4.6]} scale={1.1} />
+              <IndoorPlant position={[4.8, 0, -4.6]} scale={1.1} />
             </group>
           )}
 
@@ -657,14 +936,24 @@ function BankRoom({
                   </mesh>
                   <SwivelChair position={[0, 0, -1.35]} rotY={0} />
                   <SwivelChair position={[0, 0, 1.6]} rotY={Math.PI} leatherColor="#1e3252" />
-                  <mesh position={[0, 0.44, 3.4]}>
-                    <cylinderGeometry args={[0.04, 0.14, 0.88, 12]} />
-                    <meshStandardMaterial color="#c9a23f" metalness={0.9} roughness={0.2} />
+                  {/* Biometric eKYC Pod, POS Card Terminal & Bill Counter on Each Teller Station */}
+                  <mesh position={[-0.68, 1.2, 0.06]}>
+                    <boxGeometry args={[0.18, 0.14, 0.22]} />
+                    <meshStandardMaterial color="#1e293b" roughness={0.3} metalness={0.5} />
                   </mesh>
+                  <mesh position={[-0.68, 1.28, 0.06]}>
+                    <boxGeometry args={[0.12, 0.02, 0.14]} />
+                    <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.1} />
+                  </mesh>
+                  <mesh position={[0.68, 1.22, -0.05]} castShadow>
+                    <boxGeometry args={[0.28, 0.18, 0.24]} />
+                    <meshStandardMaterial color="#e2e8f0" roughness={0.35} />
+                  </mesh>
+                  {idx !== 2 && <QueueStanchions position={[0, 0, 3.45]} width={3.7} />}
                 </group>
               ))}
-              <OfficePrinter position={[-13.5, 0, -4.2]} rotY={0} />
-              <FilingCabinetAndShelf position={[11.2, 0, -4.9]} rotY={0} />
+              <OfficePrinter position={[-10.6, 0, -4.7]} rotY={0} />
+              <FilingCabinetAndShelf position={[9.8, 0, -4.9]} rotY={0} />
               <FramedArtwork position={[-6.0, 1.6, -5.42]} variant={0} w={3.2} h={1.3} />
               <FramedArtwork position={[4.5, 1.6, -5.42]} variant={1} w={3.2} h={1.3} />
             </group>
@@ -728,8 +1017,20 @@ function BankRoom({
                     <boxGeometry args={[2.1, 0.36, 0.78]} />
                     <meshStandardMaterial color="#c9a23f" metalness={0.85} roughness={0.22} wireframe />
                   </mesh>
+                  {/* Glossy Banking Magazines, Espresso Cup & Mini Floral Accent on Coffee Table */}
+                  <mesh position={[-0.55, 0.46, 0.05]} rotation={[0, 0.18, 0]}>
+                    <boxGeometry args={[0.38, 0.03, 0.28]} />
+                    <meshStandardMaterial color="#1e3a8a" roughness={0.35} />
+                  </mesh>
+                  <mesh position={[0.52, 0.49, -0.08]}>
+                    <cylinderGeometry args={[0.045, 0.038, 0.09, 10]} />
+                    <meshStandardMaterial color="#ffffff" roughness={0.18} />
+                  </mesh>
+                  <OrchidVase position={[0, 0.44, 0]} />
                 </group>
               ))}
+              <StandingFloorLamp position={[-6.8, 0, 3.6]} isNight={isNight} />
+              <StandingFloorLamp position={[6.8, 0, 3.6]} isNight={isNight} />
               <FramedArtwork position={[0, 1.6, -5.42]} variant={0} w={3.4} h={1.35} />
               <IndoorPlant position={[-6.8, 0, -4.0]} scale={1.0} />
               <IndoorPlant position={[6.8, 0, -4.0]} scale={1.0} />
@@ -838,6 +1139,26 @@ function BankRoom({
                 <boxGeometry args={[1.2, 0.03, 4.5]} />
                 <meshStandardMaterial color="#c9a23f" metalness={0.85} roughness={0.2} />
               </mesh>
+              {/* Conference Laptops, Crystal Water Glasses & Microphones around Boardroom Table */}
+              {[-1.55, 1.55].map((mx, mi) =>
+                [-1.8, -0.6, 0.6, 1.8].map((mz, zi) => (
+                  <group key={`${mi}-${zi}`} position={[mx, 0.85, mz]}>
+                    <mesh position={[0, 0.015, 0]}>
+                      <boxGeometry args={[0.32, 0.02, 0.24]} />
+                      <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.22} />
+                    </mesh>
+                    <mesh position={[mi === 0 ? -0.14 : 0.14, 0.12, 0]} rotation={[0, 0, mi === 0 ? -0.22 : 0.22]}>
+                      <boxGeometry args={[0.02, 0.22, 0.24]} />
+                      <meshStandardMaterial color="#0f172a" roughness={0.2} />
+                    </mesh>
+                    <mesh position={[mi === 0 ? 0.24 : -0.24, 0.055, 0.12]}>
+                      <cylinderGeometry args={[0.03, 0.025, 0.09, 10]} />
+                      <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.65} roughness={0.08} />
+                    </mesh>
+                  </group>
+                ))
+              )}
+              <ModernRingChandelier position={[0, 3.65, 0]} radius={2.2} isNight={isNight} />
               {BOARDROOM_SEATS.map((s, idx) => (
                 <SwivelChair
                   key={idx}
@@ -913,9 +1234,13 @@ function BankRoom({
           {(room.type === 'office' || room.type === 'security') && (
             <group>
               <RealisticOfficeDesk position={[0, 0, -0.3]} rotY={0} screenMode="finance" />
-              <FilingCabinetAndShelf position={[-1.6, 0, -room.d / 2 + 0.65]} />
+              <FilingCabinetAndShelf
+                position={[isPassThroughRoom ? -room.w / 2 + 1.55 : -1.6, 0, -room.d / 2 + 0.65]}
+              />
               <OfficePrinter position={[room.w / 2 - 1.4, 0, -room.d / 2 + 0.85]} />
-              <FramedArtwork position={[1.4, 1.6, -room.d / 2 + 0.18]} variant={roomIndex} w={2.1} h={1.15} />
+              {!isPassThroughRoom && (
+                <FramedArtwork position={[1.4, 1.6, -room.d / 2 + 0.18]} variant={roomIndex} w={2.1} h={1.15} />
+              )}
               <IndoorPlant position={[-room.w / 2 + 1.0, 0, room.d / 2 - 1.4]} scale={0.9} />
             </group>
           )}
@@ -954,12 +1279,12 @@ function ArchitecturalBankDeco({ isNight }) {
         </mesh>
       ))}
 
-      {/* Corridor Directional Wayfinding Totems (Biển chỉ dẫn hành lang) */}
+      {/* Corridor Directional Wayfinding Totems (Biển chỉ dẫn hành lang - placed clear of all walkways!) */}
       {[
         [-18.0, 19.8],
         [18.0, 19.8],
-        [-12.5, 4.7],
-        [12.5, 4.7],
+        [-8.6, 4.7],
+        [8.6, 4.7],
         [0, -9.8],
       ].map(([wx, wz], idx) => (
         <group key={idx} position={[wx, BASE_Y, wz]}>
@@ -1011,6 +1336,271 @@ function ArchitecturalBankDeco({ isNight }) {
   );
 }
 
+// Animated Sliding Glass Doors for Meeting Rooms & VIP Elevator Bay + Customer Parking Lot + Waypoint Beacon
+function InteractiveBankProps({
+  isNight,
+  meetingDoorOpen = false,
+  emergencyDoorOpen = false,
+  elevatorOpen = false,
+  activeWaypoint = null,
+  nearestInteractable = null,
+}) {
+  const mLeftRef = useRef();
+  const mRightRef = useRef();
+  const eLeftRef = useRef();
+  const eRightRef = useRef();
+  const elevLRef = useRef();
+  const elevRRef = useRef();
+  const beaconRingRef = useRef();
+  const highlightRingRef = useRef();
+
+  const queueSignTex = useMemo(
+    () =>
+      createSignTexture('LẤY SỐ THỨ TỰ', 'CHẠM / NHẤN [E]', {
+        width: 512,
+        height: 160,
+        bg: '#081734',
+        border: '#38bdf8',
+        mainColor: '#f8fafc',
+        subColor: '#fde68a',
+        fontSize: 48,
+        subFontSize: 28,
+      }),
+    []
+  );
+  const touchSignTex = useMemo(
+    () =>
+      createSignTexture('TRA CỨU TỶ GIÁ', 'MÀN HÌNH CẢM ỨNG [E]', {
+        width: 512,
+        height: 160,
+        bg: '#081734',
+        border: '#d4af37',
+        mainColor: '#fde68a',
+        subColor: '#7dd3fc',
+        fontSize: 46,
+        subFontSize: 26,
+      }),
+    []
+  );
+  const elevSignTex = useMemo(
+    () =>
+      createSignTexture('THANG MÁY VIP', 'LÊN THÁP TRỤ SỞ [E]', {
+        width: 512,
+        height: 150,
+        bg: '#0b1630',
+        border: '#d4af37',
+        mainColor: '#fde68a',
+        subColor: '#93c5fd',
+        fontSize: 48,
+        subFontSize: 24,
+      }),
+    []
+  );
+  const parkingSignTex = useMemo(
+    () =>
+      createSignTexture('BÃI ĐỖ XE KHÁCH HÀNG', 'DUY QUANG BANK • LỐI VÀO CHÍNH →', {
+        width: 768,
+        height: 180,
+        bg: '#07142d',
+        border: '#38bdf8',
+        mainColor: '#f8fafc',
+        subColor: '#f5d061',
+        fontSize: 48,
+        subFontSize: 24,
+      }),
+    []
+  );
+
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.08);
+    const t = clock.getElapsedTime();
+    const mShift = meetingDoorOpen ? 1.55 : 0;
+    const eShift = emergencyDoorOpen ? 1.55 : 0;
+    const elevShift = elevatorOpen ? 0.95 : 0;
+
+    if (mLeftRef.current) mLeftRef.current.position.x = THREE.MathUtils.lerp(mLeftRef.current.position.x, -0.82 - mShift, dt * 5);
+    if (mRightRef.current) mRightRef.current.position.x = THREE.MathUtils.lerp(mRightRef.current.position.x, 0.82 + mShift, dt * 5);
+    if (eLeftRef.current) eLeftRef.current.position.x = THREE.MathUtils.lerp(eLeftRef.current.position.x, -0.82 - eShift, dt * 5);
+    if (eRightRef.current) eRightRef.current.position.x = THREE.MathUtils.lerp(eRightRef.current.position.x, 0.82 + eShift, dt * 5);
+    if (elevLRef.current) elevLRef.current.position.z = THREE.MathUtils.lerp(elevLRef.current.position.z, -0.58 - elevShift, dt * 4.5);
+    if (elevRRef.current) elevRRef.current.position.z = THREE.MathUtils.lerp(elevRRef.current.position.z, 0.58 + elevShift, dt * 4.5);
+
+    if (beaconRingRef.current) {
+      beaconRingRef.current.rotation.z = t * 1.4;
+      const pulse = 1 + Math.sin(t * 4) * 0.14;
+      beaconRingRef.current.scale.set(pulse, pulse, 1);
+    }
+    if (highlightRingRef.current) {
+      highlightRingRef.current.rotation.z = -t * 1.8;
+    }
+  });
+
+  return (
+    <group>
+      {/* Dedicated Glowing Signage Atop Smart Queue Ticket Kiosk (-8.0, 29.1) & Touchscreen Kiosk (+11.0, 29.1) */}
+      <group position={[-8.0, BASE_Y, 29.1]}>
+        <mesh position={[0, 2.22, 0]}>
+          <boxGeometry args={[1.25, 0.42, 0.14]} />
+          <meshStandardMaterial color="#0b1830" metalness={0.7} roughness={0.25} />
+        </mesh>
+        <mesh position={[0, 2.22, 0.08]}>
+          <planeGeometry args={[1.18, 0.36]} />
+          <meshBasicMaterial map={queueSignTex} />
+        </mesh>
+        <mesh position={[0, 0.92, 0.22]}>
+          <boxGeometry args={[0.38, 0.06, 0.08]} />
+          <meshStandardMaterial color="#22c55e" emissive="#22c55e" emissiveIntensity={1.6} />
+        </mesh>
+      </group>
+
+      <group position={[11.0, BASE_Y, 29.1]}>
+        <mesh position={[0, 2.22, 0]}>
+          <boxGeometry args={[1.3, 0.42, 0.14]} />
+          <meshStandardMaterial color="#0b1830" metalness={0.7} roughness={0.25} />
+        </mesh>
+        <mesh position={[0, 2.22, 0.08]}>
+          <planeGeometry args={[1.22, 0.36]} />
+          <meshBasicMaterial map={touchSignTex} />
+        </mesh>
+      </group>
+
+      {/* Glass & Brushed-Gold VIP Elevator Bay at East Concourse (43.4, BASE_Y, 4.7) */}
+      <group position={[43.6, BASE_Y, 4.7]}>
+        <mesh position={[0.45, 2.0, 0]} castShadow receiveShadow>
+          <boxGeometry args={[2.2, 4.0, 3.4]} />
+          <meshStandardMaterial color="#0f1e3a" metalness={0.75} roughness={0.22} />
+        </mesh>
+        {/* Illuminated Gold Elevator Frame */}
+        <mesh position={[-0.68, 3.35, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[2.4, 0.65]} />
+          <meshBasicMaterial map={elevSignTex} />
+        </mesh>
+        {/* Sliding Elevator Doors */}
+        <mesh ref={elevLRef} position={[-0.66, 1.45, -0.58]}>
+          <boxGeometry args={[0.08, 2.8, 1.12]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.18} />
+        </mesh>
+        <mesh ref={elevRRef} position={[-0.66, 1.45, 0.58]}>
+          <boxGeometry args={[0.08, 2.8, 1.12]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.18} />
+        </mesh>
+        {/* Elevator Call Button Panel */}
+        <mesh position={[-0.68, 1.32, 1.45]}>
+          <boxGeometry args={[0.06, 0.32, 0.14]} />
+          <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.6} />
+        </mesh>
+      </group>
+
+      {/* Animated Sliding Glass Doors for Phòng Họp Lớn (-21.2, -25.3) */}
+      <group position={[-21.2, BASE_Y, -25.3]}>
+        <mesh position={[0, 2.58, 0]}>
+          <boxGeometry args={[6.6, 0.16, 0.22]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.88} roughness={0.2} />
+        </mesh>
+        <mesh ref={mLeftRef} position={[-0.82, 1.25, 0]}>
+          <boxGeometry args={[1.6, 2.46, 0.06]} />
+          <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.34} roughness={0.05} metalness={0.2} />
+        </mesh>
+        <mesh ref={mRightRef} position={[0.82, 1.25, 0]}>
+          <boxGeometry args={[1.6, 2.46, 0.06]} />
+          <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.34} roughness={0.05} metalness={0.2} />
+        </mesh>
+      </group>
+
+      {/* Animated Sliding Glass Doors for Phòng Họp Khẩn Cấp (-4.2, -25.3) */}
+      <group position={[-4.2, BASE_Y, -25.3]}>
+        <mesh position={[0, 2.58, 0]}>
+          <boxGeometry args={[6.6, 0.16, 0.22]} />
+          <meshStandardMaterial color="#ef4444" metalness={0.7} roughness={0.25} emissive="#dc2626" emissiveIntensity={0.45} />
+        </mesh>
+        <mesh ref={eLeftRef} position={[-0.82, 1.25, 0]}>
+          <boxGeometry args={[1.6, 2.46, 0.06]} />
+          <meshPhysicalMaterial color="#fecaca" transparent opacity={0.32} roughness={0.05} metalness={0.2} />
+        </mesh>
+        <mesh ref={eRightRef} position={[0.82, 1.25, 0]}>
+          <boxGeometry args={[1.6, 2.46, 0.06]} />
+          <meshPhysicalMaterial color="#fecaca" transparent opacity={0.32} roughness={0.05} metalness={0.2} />
+        </mesh>
+      </group>
+
+      {/* Front Customer Parking Zone (Bãi đỗ xe khách hàng - right where First-Person customer spawns!) */}
+      <group position={[-20.5, 0.09, 49.0]}>
+        <mesh receiveShadow>
+          <boxGeometry args={[18.0, 0.05, 8.2]} />
+          <meshStandardMaterial color="#1f2937" roughness={0.82} />
+        </mesh>
+        {/* Crisp White Parking Bay Lines */}
+        {[-7.5, -3.5, 0.5, 4.5, 8.5].map((lx, i) => (
+          <mesh key={i} position={[lx, 0.04, 0]}>
+            <boxGeometry args={[0.14, 0.02, 5.6]} />
+            <meshStandardMaterial color="#f8fafc" />
+          </mesh>
+        ))}
+        {/* Parked Exotic Customer Supercars right beside spawn! */}
+        {[
+          { x: -5.5, col: '#dc2626', accent: '#f5d061', rim: '#e5c158', cal: '#f59e0b' }, // Ferrari Rosso Corsa
+          { x: -1.5, col: '#f8fafc', accent: '#0ea5e9', rim: '#cbd5e1', cal: '#ef4444' }, // Pearl McLaren White
+          { x: 2.5, col: '#eab308', accent: '#0f172a', rim: '#1e293b', cal: '#eab308' },  // Lamborghini Giallo Gold
+        ].map((c, idx) => (
+          <group key={idx} position={[c.x, 0.04, 0.2]} rotation={[0, Math.PI, 0]}>
+            <ExoticSupercarMesh
+              color={c.col}
+              accent={c.accent}
+              rimColor={c.rim}
+              caliperColor={c.cal}
+              isNight={isNight}
+              headlightsOn={false}
+              hasGtWing={idx !== 1}
+              scale={0.95}
+            />
+          </group>
+        ))}
+        {/* Illuminated Parking Zone Signpost */}
+        <group position={[7.4, 0, -3.4]} rotation={[0, 0.35, 0]}>
+          <mesh position={[0, 1.4, 0]} castShadow>
+            <cylinderGeometry args={[0.09, 0.11, 2.8, 10]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.8} roughness={0.2} />
+          </mesh>
+          <mesh position={[0, 2.75, 0]}>
+            <boxGeometry args={[4.4, 1.05, 0.14]} />
+            <meshStandardMaterial color="#0b1830" metalness={0.7} roughness={0.25} />
+          </mesh>
+          <mesh position={[0, 2.75, 0.09]}>
+            <planeGeometry args={[4.2, 0.92]} />
+            <meshBasicMaterial map={parkingSignTex} />
+          </mesh>
+        </group>
+      </group>
+
+      {/* Guiding 3D Waypoint Beacon for Current 15-Step Customer Journey Target */}
+      {activeWaypoint && (
+        <group position={[activeWaypoint[0], BASE_Y + 0.08, activeWaypoint[1]]}>
+          <mesh ref={beaconRingRef} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.72, 1.05, 32]} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.88} side={2} />
+          </mesh>
+          <mesh position={[0, 1.25, 0]}>
+            <cylinderGeometry args={[0.06, 0.28, 2.4, 14, 1, true]} />
+            <meshBasicMaterial color="#38bdf8" transparent opacity={0.24} side={2} />
+          </mesh>
+        </group>
+      )}
+
+      {/* Gold Proximity Highlight Ring under Nearest Interactable Object */}
+      {nearestInteractable && (
+        <mesh
+          ref={highlightRingRef}
+          position={[nearestInteractable.x, BASE_Y + 0.09, nearestInteractable.z]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <ringGeometry args={[1.05, 1.32, 28]} />
+          <meshBasicMaterial color="#f5d061" transparent opacity={0.92} side={2} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 // Solid Monumental Modern Dubai Bank Building Shell (NO Glass Roof — 100% Real Solid Landmark Architecture!)
 function SolidBankBuildingShell({ isNight, crownSignTex, crestTex, onEnterInterior }) {
   const facadeTex = useMemo(() => {
@@ -1048,6 +1638,15 @@ function SolidBankBuildingShell({ isNight, crownSignTex, crestTex, onEnterInteri
         <boxGeometry args={[94.2, 0.72, 75.8]} />
         <meshStandardMaterial color="#e5eaf0" roughness={0.55} metalness={0.12} />
       </mesh>
+      {/* Luxury Interior Ceiling Coffer Lights (visible when walking inside in First/Third Person!) */}
+      {[-30, -10, 10, 30].map((cx) =>
+        [24, 6, -12, -28].map((cz) => (
+          <mesh key={`${cx}-${cz}`} position={[cx, 4.38, cz]}>
+            <boxGeometry args={[8.4, 0.06, 0.55]} />
+            <meshStandardMaterial color="#fffbeb" emissive="#fef3c7" emissiveIntensity={isNight ? 1.5 : 0.85} />
+          </mesh>
+        ))
+      )}
       {/* Solid White Architectural Parapet Wall framing the Podium Roof Terrace */}
       {[
         { pos: [0, 5.45, 36.85], args: [94.6, 0.72, 0.48] },
@@ -1348,6 +1947,11 @@ export default function DuyQuangBank({
   payrollActive,
   showInterior = true,
   doorsOpen = false,
+  meetingDoorOpen = false,
+  emergencyDoorOpen = false,
+  elevatorOpen = false,
+  activeWaypoint = null,
+  nearestInteractable = null,
   onSelectRoom,
   onSelectBank,
 }) {
@@ -1362,7 +1966,16 @@ export default function DuyQuangBank({
   }, []);
   const marbleTileTex = useMemo(() => createMarbleFloorTexture('#f9fbfd'), []);
   const woodTex = useMemo(() => createWoodFloorTexture('#8d6644'), []);
+  const woodSlatTex = useMemo(() => createWoodSlatTexture(), []);
+  const waterTex = useMemo(() => createWaterRippleTexture(), []);
   const carpetTex = useMemo(() => createCarpetFloorTexture('#dce6f2', '#cddbeb'), []);
+
+  useFrame((_, delta) => {
+    if (waterTex) {
+      waterTex.offset.x = (waterTex.offset.x + delta * 0.04) % 1;
+      waterTex.offset.y = (waterTex.offset.y + delta * 0.025) % 1;
+    }
+  });
   const boardScreenTex = useMemo(() => createDashboardScreenTexture('executive'), []);
   const emergencyScreenTex = useMemo(() => createDashboardScreenTexture('emergency'), []);
   const exchangeBoardTex = useMemo(() => createExchangeRateBoardTexture(), []);
@@ -1432,14 +2045,15 @@ export default function DuyQuangBank({
             <boxGeometry args={[30.4, 0.22, 2.8]} />
             <meshStandardMaterial color="#f8fafc" roughness={0.22} />
           </mesh>
-          {/* Shimmering turquoise mirror water */}
+          {/* Shimmering animated caustic turquoise mirror water */}
           <mesh position={[0, 0.21, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[29.2, 2.0]} />
             <meshStandardMaterial
-              color="#0ea5e9"
-              emissive="#38bdf8"
-              emissiveIntensity={isNight ? 1.15 : 0.35}
-              roughness={0.04}
+              map={waterTex}
+              color="#38bdf8"
+              emissive="#0ea5e9"
+              emissiveIntensity={isNight ? 1.05 : 0.28}
+              roughness={0.05}
               metalness={0.48}
             />
           </mesh>
@@ -1622,6 +2236,16 @@ export default function DuyQuangBank({
       {/* Corridor Wayfinding Totems, Cove LEDs & Warm Interior Lighting */}
       <ArchitecturalBankDeco isNight={isNight} />
 
+      {/* Interactive Bank Props (Queue Kiosk, Touchscreen, VIP Elevator, Meeting Sliding Doors, Customer Parking, Waypoint Beacon) */}
+      <InteractiveBankProps
+        isNight={isNight}
+        meetingDoorOpen={meetingDoorOpen}
+        emergencyDoorOpen={emergencyDoorOpen}
+        elevatorOpen={elevatorOpen}
+        activeWaypoint={activeWaypoint}
+        nearestInteractable={nearestInteractable}
+      />
+
       {/* ALL 28 SPACIOUS REALISTIC ROOMS ON 1 SINGLE FLOOR */}
       {ROOMS.map((room, idx) => (
         <BankRoom
@@ -1635,6 +2259,7 @@ export default function DuyQuangBank({
           isNight={isNight}
           showInterior={showInterior}
           woodTex={woodTex}
+          woodSlatTex={woodSlatTex}
           carpetTex={carpetTex}
           marbleTileTex={marbleTileTex}
           boardScreenTex={boardScreenTex}

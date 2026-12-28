@@ -223,26 +223,40 @@ export function exportPayrollExcel(employees, period) {
 }
 
 export async function exportReceiptPDF(sim) {
+  const code = sim.receipt_code || sim.receiptCode || `DQB-${Date.now()}`;
+  const customer = sim.customer_name || sim.customerName || 'Khách hàng mô phỏng';
+  const service = sim.service_name || sim.serviceName || 'Dịch vụ ngân hàng mô phỏng';
+  const amount = sim.amount_label || sim.amountLabel || 'Dữ liệu mô phỏng';
+  const room = sim.room_name || sim.roomName || 'Quầy Giao dịch DUY QUANG BANK';
+  const staff = sim.handled_by || sim.staffName || 'Dư Quốc Việt';
+  const status = sim.status || 'HOÀN TẤT (MÔ PHỎNG)';
+  const createdRaw = sim.created_at || sim.createdAt;
+  const createdStr = createdRaw
+    ? Number.isNaN(Date.parse(createdRaw))
+      ? String(createdRaw)
+      : new Date(createdRaw).toLocaleString('vi-VN')
+    : new Date().toLocaleString('vi-VN');
+
   const html = `
     <div style="border:2px dashed #0284c7; border-radius:12px; padding:24px; max-width:560px; margin:0 auto;">
       <div style="text-align:center; border-bottom:2px solid #d4af37; padding-bottom:12px; margin-bottom:16px;">
         <div style="font-size:20px; font-weight:800; color:#0b1630;">DUY QUANG BANK</div>
         <div style="font-size:11px; color:#0284c7; font-weight:700;">HÓA ĐƠN GIAO DỊCH MÔ PHỎNG (GIẢ LẬP)</div>
-        <div style="font-size:11px; color:#64748b; margin-top:4px;">Mã chứng từ: <strong>${sim.receipt_code}</strong></div>
+        <div style="font-size:11px; color:#64748b; margin-top:4px;">Mã chứng từ: <strong>${code}</strong></div>
       </div>
       <div style="font-size:13px; line-height:2;">
-        <div><strong>Khách hàng:</strong> ${sim.customer_name}</div>
-        <div><strong>Loại dịch vụ:</strong> ${sim.service_name}</div>
-        <div><strong>Nội dung / Giá trị:</strong> ${sim.amount_label}</div>
-        <div><strong>Quầy / Phòng xử lý:</strong> ${sim.room_name}</div>
-        <div><strong>Nhân viên tiếp nhận:</strong> ${sim.handled_by}</div>
-        <div><strong>Thời gian:</strong> ${new Date(sim.created_at).toLocaleString('vi-VN')}</div>
-        <div><strong>Trạng thái:</strong> <span style="color:#059669; font-weight:700;">${sim.status}</span></div>
+        <div><strong>Khách hàng:</strong> ${customer}</div>
+        <div><strong>Loại dịch vụ:</strong> ${service}</div>
+        <div><strong>Nội dung / Giá trị:</strong> ${amount}</div>
+        <div><strong>Quầy / Phòng xử lý:</strong> ${room}</div>
+        <div><strong>Nhân viên tiếp nhận:</strong> ${staff}</div>
+        <div><strong>Thời gian:</strong> ${createdStr}</div>
+        <div><strong>Trạng thái:</strong> <span style="color:#059669; font-weight:700;">${status}</span></div>
       </div>
       <div style="margin-top:16px; padding:10px; background:#fef3c7; border-radius:6px; font-size:11px; color:#92400e; text-align:center;">
         LƯU Ý: Đây là chứng từ mô phỏng trong hệ thống thành phố 3D, không kết nối tài khoản hay giao dịch tiền thật.
       </div>
     </div>
   `;
-  await renderHtmlToPdf(html, `HoaDonMoPhong-${sim.receipt_code}.pdf`);
+  await renderHtmlToPdf(html, `HoaDonMoPhong-${code}.pdf`);
 }

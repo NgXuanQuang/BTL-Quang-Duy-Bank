@@ -7,6 +7,7 @@ import {
   createRoadTexture,
   createSignTexture,
 } from '../utils/textures';
+import { ExoticSupercarMesh } from './SupercarModels';
 
 // Choreographed LED Rainbow-Gold & Turquoise Musical Dubai Fountain at (0, 0, 52)
 function CentralFountain({ isNight }) {
@@ -142,7 +143,9 @@ function CityGreeneryAndLights({ isNight }) {
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
+    const frondsPerPalm = 7;
     if (trunkRef.current && crownRef.current) {
+      let frondIdx = 0;
       palmPositions.forEach(([x, y, z], i) => {
         const hScale = 0.85 + ((i * 19) % 7) * 0.08;
         dummy.position.set(x, y + 2.6 * hScale, z);
@@ -151,10 +154,21 @@ function CityGreeneryAndLights({ isNight }) {
         dummy.updateMatrix();
         trunkRef.current.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(x, y + 5.2 * hScale, z);
-        dummy.scale.set(1.25 * hScale, 0.85 * hScale, 1.25 * hScale);
-        dummy.updateMatrix();
-        crownRef.current.setMatrixAt(i, dummy.matrix);
+        // 7 realistic arching Dubai Date Palm fronds radiating smoothly around every palm crown!
+        for (let f = 0; f < frondsPerPalm; f++) {
+          const ang = (f / frondsPerPalm) * Math.PI * 2 + (i % 5) * 0.35;
+          const droop = 0.45 + (f % 2) * 0.22;
+          const dist = 1.25 * hScale;
+          dummy.position.set(
+            x + Math.sin(ang) * dist,
+            y + (5.25 - (f % 2) * 0.18) * hScale,
+            z + Math.cos(ang) * dist
+          );
+          dummy.rotation.set(droop, ang, 0, 'YXZ');
+          dummy.scale.set(0.42 * hScale, 0.11 * hScale, 1.55 * hScale);
+          dummy.updateMatrix();
+          crownRef.current.setMatrixAt(frondIdx++, dummy.matrix);
+        }
       });
       trunkRef.current.instanceMatrix.needsUpdate = true;
       crownRef.current.instanceMatrix.needsUpdate = true;
@@ -184,9 +198,9 @@ function CityGreeneryAndLights({ isNight }) {
         <cylinderGeometry args={[0.16, 0.34, 5.4, 8]} />
         <meshStandardMaterial color="#6e4e34" roughness={0.92} />
       </instancedMesh>
-      <instancedMesh ref={crownRef} args={[null, null, palmPositions.length]} castShadow>
-        <coneGeometry args={[2.15, 1.5, 9]} />
-        <meshStandardMaterial color="#1f6b3b" roughness={0.8} />
+      <instancedMesh ref={crownRef} args={[null, null, palmPositions.length * 7]} castShadow>
+        <sphereGeometry args={[1.0, 8, 6]} />
+        <meshStandardMaterial color="#1f6b3b" roughness={0.68} />
       </instancedMesh>
       <instancedMesh ref={poleRef} args={[null, null, lampPositions.length]}>
         <cylinderGeometry args={[0.09, 0.14, 6.4, 6]} />
@@ -373,14 +387,26 @@ function VipSmartParking({ isNight, onSelectLandmark }) {
       ))}
       {[-9, -3, 3, 9].map((cz, ci) => (
         <React.Fragment key={ci}>
-          <mesh position={[-5.2, 1.0, cz]} castShadow>
-            <boxGeometry args={[4.2, 1.2, 2.0]} />
-            <meshStandardMaterial color={['#e2e8f0', '#0f172a', '#d4af37', '#1d4ed8'][ci % 4]} metalness={0.75} roughness={0.22} />
-          </mesh>
-          <mesh position={[5.2, 1.0, cz]} castShadow>
-            <boxGeometry args={[4.2, 1.2, 2.0]} />
-            <meshStandardMaterial color={['#111827', '#f8fafc', '#0284c7', '#f59e0b'][ci % 4]} metalness={0.75} roughness={0.22} />
-          </mesh>
+          <group position={[-5.2, 0.4, cz]} rotation={[0, Math.PI / 2, 0]}>
+            <ExoticSupercarMesh
+              color={['#f8fafc', '#0b1220', '#d4af37', '#1d4ed8'][ci % 4]}
+              accent={['#0ea5e9', '#d4af37', '#0f172a', '#f5d061'][ci % 4]}
+              isNight={isNight}
+              headlightsOn={false}
+              hasGtWing={ci % 2 === 0}
+              scale={0.88}
+            />
+          </group>
+          <group position={[5.2, 0.4, cz]} rotation={[0, -Math.PI / 2, 0]}>
+            <ExoticSupercarMesh
+              color={['#dc2626', '#f8fafc', '#0284c7', '#eab308'][ci % 4]}
+              accent={['#f5d061', '#ef4444', '#f5d061', '#111827'][ci % 4]}
+              isNight={isNight}
+              headlightsOn={false}
+              hasGtWing={ci % 2 === 1}
+              scale={0.88}
+            />
+          </group>
         </React.Fragment>
       ))}
       <mesh position={[12.1, 5.2, 0]} rotation={[0, Math.PI / 2, 0]}>
@@ -767,8 +793,336 @@ function DubaiSkyline({ isNight, onSelectBuilding }) {
   );
 }
 
-export default function DubaiCity({ timeOfDay, onSelectLandmark, onSelectBuilding }) {
-  const isNight = timeOfDay === 'night';
+// Open-World Urban Street Life: Sidewalks, Crosswalks, Working 3-Color Traffic Lights,
+// Road Signs, Flower Beds, DQ Coffee & Bistro, Dubai Mart 24/7 & Modern Residential Villas
+function OpenWorldUrbanDistrict({ isNight, isRain }) {
+  const redRefs = useRef([]);
+  const yellowRefs = useRef([]);
+  const greenRefs = useRef([]);
+
+  const cafeSignTex = useMemo(
+    () =>
+      createSignTexture('DQ COFFEE & BISTRO', 'ESPRESSO • PASTRY • OPEN 24/7', {
+        width: 768,
+        height: 180,
+        bg: '#23150d',
+        border: '#f5d061',
+        mainColor: '#fef3c7',
+        subColor: '#fbbf24',
+        fontSize: 54,
+        subFontSize: 26,
+      }),
+    []
+  );
+  const martSignTex = useMemo(
+    () =>
+      createSignTexture('DUBAI MART 24/7', 'CỬA HÀNG TIỆN LỢI • MINI SUPERMARKET', {
+        width: 768,
+        height: 180,
+        bg: '#08203e',
+        border: '#38bdf8',
+        mainColor: '#ffffff',
+        subColor: '#7dd3fc',
+        fontSize: 54,
+        subFontSize: 24,
+      }),
+    []
+  );
+  const signBankTex = useMemo(
+    () =>
+      createSignTexture('← DUY QUANG BANK', 'BÃI ĐỖ XE • LỐI VÀO CHÍNH', {
+        width: 512,
+        height: 160,
+        bg: '#0b1933',
+        border: '#f5d061',
+        mainColor: '#fde68a',
+        subColor: '#bae6fd',
+        fontSize: 40,
+        subFontSize: 22,
+      }),
+    []
+  );
+
+  // Realistic 14-second 3-color traffic light cycle across all 4 intersections!
+  useFrame(({ clock }) => {
+    const cycle = clock.getElapsedTime() % 14;
+    const isGreen = cycle < 6.5;
+    const isYellow = cycle >= 6.5 && cycle < 8.5;
+    const isRed = cycle >= 8.5;
+
+    for (let i = 0; i < 4; i++) {
+      const alt = i % 2 === 1;
+      const gOn = alt ? isRed : isGreen;
+      const yOn = isYellow;
+      const rOn = alt ? isGreen : isRed;
+      if (redRefs.current[i]) redRefs.current[i].emissiveIntensity = rOn ? 2.8 : 0.08;
+      if (yellowRefs.current[i]) yellowRefs.current[i].emissiveIntensity = yOn ? 2.8 : 0.08;
+      if (greenRefs.current[i]) greenRefs.current[i].emissiveIntensity = gOn ? 2.8 : 0.08;
+    }
+  });
+
+  const intersections = [
+    { pos: [-55.4, 0, 63.2], rotY: 0 },
+    { pos: [55.4, 0, 63.2], rotY: Math.PI },
+    { pos: [-55.4, 0, -53.2], rotY: 0 },
+    { pos: [55.4, 0, -53.2], rotY: Math.PI },
+  ];
+
+  const crosswalks = [
+    { pos: [0, 0.08, 70], rotY: 0, count: 6 },
+    { pos: [-54, 0.08, 70], rotY: 0, count: 6 },
+    { pos: [54, 0.08, 70], rotY: 0, count: 6 },
+    { pos: [-62, 0.08, 62.5], rotY: Math.PI / 2, count: 5 },
+    { pos: [62, 0.08, 62.5], rotY: Math.PI / 2, count: 5 },
+    { pos: [-62, 0.08, 77.5], rotY: Math.PI / 2, count: 5 },
+    { pos: [62, 0.08, 77.5], rotY: Math.PI / 2, count: 5 },
+  ];
+
+  return (
+    <group>
+      {/* 1. RAISED PEDESTRIAN SIDEWALKS (Vỉa hè đi bộ dọc các đại lộ chính) */}
+      {[
+        { pos: [0, 0.11, 62.6], args: [108, 0.12, 2.8] },
+        { pos: [0, 0.11, 77.6], args: [130, 0.12, 3.0] },
+        { pos: [0, 0.11, -52.5], args: [108, 0.12, 2.8] },
+        { pos: [-54.8, 0.11, 6], args: [2.8, 0.12, 114] },
+        { pos: [54.8, 0.11, 6], args: [2.8, 0.12, 114] },
+      ].map((sw, i) => (
+        <mesh key={i} position={sw.pos} receiveShadow>
+          <boxGeometry args={sw.args} />
+          <meshStandardMaterial color={isNight ? '#334155' : '#e2e8f0'} roughness={isRain ? 0.18 : 0.72} />
+        </mesh>
+      ))}
+
+      {/* 2. CRISP WHITE ZEBRA CROSSWALKS (Vạch kẻ đường cho người đi bộ) */}
+      {crosswalks.map((cw, ci) => (
+        <group key={ci} position={cw.pos} rotation={[0, cw.rotY, 0]}>
+          {Array.from({ length: cw.count }).map((_, si) => (
+            <mesh key={si} position={[0, 0.01, (si - (cw.count - 1) / 2) * 1.45]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[3.4, 0.65]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* 3. WORKING 3-COLOR ANIMATED TRAFFIC LIGHTS (Đèn giao thông xanh–vàng–đỏ) */}
+      {intersections.map((tl, idx) => (
+        <group key={idx} position={tl.pos} rotation={[0, tl.rotY, 0]}>
+          <mesh position={[0, 2.8, 0]} castShadow>
+            <cylinderGeometry args={[0.12, 0.16, 5.6, 10]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.78} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 5.4, 1.4]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.08, 0.09, 2.8, 8]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.78} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, 5.2, 2.4]} castShadow>
+            <boxGeometry args={[0.42, 1.35, 0.36]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.35} />
+          </mesh>
+          <mesh position={[0.22, 5.58, 2.4]}>
+            <sphereGeometry args={[0.12, 10, 10]} />
+            <meshStandardMaterial ref={(el) => (redRefs.current[idx] = el)} color="#ef4444" emissive="#ef4444" emissiveIntensity={0.2} />
+          </mesh>
+          <mesh position={[0.22, 5.2, 2.4]}>
+            <sphereGeometry args={[0.12, 10, 10]} />
+            <meshStandardMaterial ref={(el) => (yellowRefs.current[idx] = el)} color="#f59e0b" emissive="#f59e0b" emissiveIntensity={0.2} />
+          </mesh>
+          <mesh position={[0.22, 4.82, 2.4]}>
+            <sphereGeometry args={[0.12, 10, 10]} />
+            <meshStandardMaterial ref={(el) => (greenRefs.current[idx] = el)} color="#22c55e" emissive="#22c55e" emissiveIntensity={2.5} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 4. ROAD SIGNS & COLORFUL FLOWER PLANTER BEDS (Biển báo & Bồn hoa) */}
+      {[
+        { pos: [26, 0, 62.6], rotY: 0 },
+        { pos: [-26, 0, 62.6], rotY: 0 },
+      ].map((sg, i) => (
+        <group key={i} position={sg.pos} rotation={[0, sg.rotY, 0]}>
+          <mesh position={[0, 1.8, 0]} castShadow>
+            <cylinderGeometry args={[0.06, 0.08, 3.6, 8]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+          </mesh>
+          <mesh position={[0, 3.4, 0]}>
+            <boxGeometry args={[2.8, 0.9, 0.1]} />
+            <meshStandardMaterial color="#0b1830" metalness={0.7} roughness={0.25} />
+          </mesh>
+          <mesh position={[0, 3.4, 0.06]}>
+            <planeGeometry args={[2.65, 0.78]} />
+            <meshBasicMaterial map={signBankTex} />
+          </mesh>
+        </group>
+      ))}
+
+      {[
+        [-36, 62.4], [-14, 62.4], [14, 62.4], [36, 62.4],
+        [-36, 46.2], [36, 46.2],
+      ].map(([fx, fz], i) => (
+        <group key={i} position={[fx, 0.14, fz]}>
+          <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+            <boxGeometry args={[4.4, 0.44, 1.3]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.35} />
+          </mesh>
+          <mesh position={[0, 0.46, 0]}>
+            <boxGeometry args={[4.0, 0.18, 0.95]} />
+            <meshStandardMaterial color="#1f6b3b" roughness={0.88} />
+          </mesh>
+          {[-1.4, -0.6, 0.2, 1.0, 1.5].map((bx, bi) => (
+            <mesh key={bi} position={[bx, 0.62, ((bi % 2) - 0.5) * 0.35]}>
+              <sphereGeometry args={[0.16, 8, 8]} />
+              <meshStandardMaterial color={['#f43f5e', '#fbbf24', '#ec4899', '#f97316', '#facc15'][(i + bi) % 5]} roughness={0.65} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* 5. DQ COFFEE & BISTRO (Quán cà phê hiện đại kính + mái hiên + bàn dù ngoài trời) */}
+      <group position={[39, 0, 88]}>
+        <mesh position={[0, 0.1, 0]} receiveShadow>
+          <boxGeometry args={[18, 0.2, 15]} />
+          <meshStandardMaterial color="#e7e2d7" roughness={0.5} />
+        </mesh>
+        {/* Main Café Architecture */}
+        <mesh position={[0, 2.5, 2.2]} castShadow receiveShadow>
+          <boxGeometry args={[14.4, 4.8, 8.2]} />
+          <meshStandardMaterial color="#3b2619" roughness={0.48} />
+        </mesh>
+        {/* Panoramic Café Glass Storefront */}
+        <mesh position={[0, 2.1, -1.95]}>
+          <boxGeometry args={[12.8, 3.8, 0.16]} />
+          <meshPhysicalMaterial color="#fef3c7" transparent opacity={0.42} roughness={0.08} metalness={0.2} />
+        </mesh>
+        {/* Warm Café Interior Counter Glow */}
+        <mesh position={[0, 1.1, 0.4]}>
+          <boxGeometry args={[9.5, 1.2, 1.4]} />
+          <meshStandardMaterial color="#784c28" roughness={0.35} />
+        </mesh>
+        {/* Cantilevered Gold-Trimmed Café Canopy & Sign */}
+        <mesh position={[0, 4.95, -2.5]} castShadow>
+          <boxGeometry args={[15.4, 0.4, 3.6]} />
+          <meshStandardMaterial color="#1e130c" roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 5.85, -3.9]}>
+          <boxGeometry args={[11.2, 1.9, 0.24]} />
+          <meshStandardMaterial color="#23150d" metalness={0.5} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 5.85, -4.04]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[10.8, 1.72]} />
+          <meshBasicMaterial map={cafeSignTex} />
+        </mesh>
+        {/* 3 Outdoor Café Patio Umbrella Tables */}
+        {[-4.8, 0, 4.8].map((tx, i) => (
+          <group key={i} position={[tx, 0.2, -4.6]}>
+            <mesh position={[0, 0.78, 0]} castShadow>
+              <cylinderGeometry args={[0.72, 0.72, 0.08, 16]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.3} />
+            </mesh>
+            <mesh position={[0, 1.25, 0]}>
+              <cylinderGeometry args={[0.04, 0.05, 2.5, 8]} />
+              <meshStandardMaterial color="#c9a23f" metalness={0.85} />
+            </mesh>
+            <mesh position={[0, 2.55, 0]} castShadow>
+              <coneGeometry args={[1.65, 0.65, 12]} />
+              <meshStandardMaterial color={i % 2 === 0 ? '#b45309' : '#0f294a'} roughness={0.7} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* 6. DUBAI MART 24/7 (Cửa hàng tiện lợi hiện đại có kính, kệ hàng & quầy thu ngân) */}
+      <group position={[-42, 0, 88]}>
+        <mesh position={[0, 0.1, 0]} receiveShadow>
+          <boxGeometry args={[19, 0.2, 15]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 2.6, 2.0]} castShadow receiveShadow>
+          <boxGeometry args={[16.2, 5.0, 9.2]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.35} />
+        </mesh>
+        {/* Bright Convenience Store Glass Front + Visible Interior Product Shelves */}
+        <mesh position={[0, 2.1, -2.65]}>
+          <boxGeometry args={[14.4, 3.9, 0.16]} />
+          <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.35} roughness={0.06} metalness={0.2} />
+        </mesh>
+        {[-4.2, 0, 4.2].map((sx, i) => (
+          <mesh key={i} position={[sx, 1.35, 1.8]}>
+            <boxGeometry args={[2.2, 2.3, 4.2]} />
+            <meshStandardMaterial color={['#0ea5e9', '#f59e0b', '#10b981'][i]} roughness={0.55} />
+          </mesh>
+        ))}
+        {/* Illuminated Cyan Roof Fascia & DUBAI MART 24/7 Sign */}
+        <mesh position={[0, 5.2, -2.8]} castShadow>
+          <boxGeometry args={[17.2, 0.45, 2.8]} />
+          <meshStandardMaterial color="#08203e" metalness={0.6} roughness={0.25} />
+        </mesh>
+        <mesh position={[0, 5.0, -4.22]}>
+          <boxGeometry args={[17.0, 0.14, 0.1]} />
+          <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={isNight ? 2.2 : 0.8} />
+        </mesh>
+        <mesh position={[0, 6.05, -3.9]}>
+          <boxGeometry args={[12.2, 1.9, 0.24]} />
+          <meshStandardMaterial color="#08203e" />
+        </mesh>
+        <mesh position={[0, 6.05, -4.04]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[11.8, 1.72]} />
+          <meshBasicMaterial map={martSignTex} />
+        </mesh>
+      </group>
+
+      {/* 7. MODERN DUBAI RESIDENTIAL VILLAS & OFFICES (Khu nhà dân & văn phòng kiến trúc riêng) */}
+      {[
+        { pos: [-88, 0, -14], rotY: Math.PI / 2, accent: '#d4af37', tint: '#f8fafc' },
+        { pos: [-88, 0, -34], rotY: Math.PI / 2, accent: '#38bdf8', tint: '#f1f5f9' },
+        { pos: [88, 0, -14], rotY: -Math.PI / 2, accent: '#10b981', tint: '#f8fafc' },
+        { pos: [88, 0, -34], rotY: -Math.PI / 2, accent: '#f59e0b', tint: '#f3efe8' },
+      ].map((v, i) => (
+        <group key={i} position={v.pos} rotation={[0, v.rotY, 0]}>
+          <mesh position={[0, 0.12, 0]} receiveShadow>
+            <boxGeometry args={[16, 0.24, 15]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.6} />
+          </mesh>
+          {/* Ground Floor Volume */}
+          <mesh position={[0, 2.2, 0]} castShadow receiveShadow>
+            <boxGeometry args={[13.2, 4.2, 11.4]} />
+            <meshStandardMaterial color={v.tint} roughness={0.38} />
+          </mesh>
+          {/* Upper Cantilevered Balcony Floor */}
+          <mesh position={[0.6, 5.9, 0.8]} castShadow receiveShadow>
+            <boxGeometry args={[11.8, 3.6, 10.6]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.34} />
+          </mesh>
+          {/* Panoramic Dark-Frame Glass Windows & Front Door */}
+          <mesh position={[0, 2.0, 5.75]}>
+            <boxGeometry args={[2.2, 3.4, 0.14]} />
+            <meshStandardMaterial color="#3b2619" roughness={0.35} />
+          </mesh>
+          {[-4.2, 4.2].map((wx, wi) => (
+            <mesh key={wi} position={[wx, 2.3, 5.76]}>
+              <boxGeometry args={[3.2, 2.4, 0.12]} />
+              <meshPhysicalMaterial color="#1e3a5f" roughness={0.08} metalness={0.75} />
+            </mesh>
+          ))}
+          <mesh position={[0.6, 6.0, 6.14]}>
+            <boxGeometry args={[9.4, 2.3, 0.12]} />
+            <meshPhysicalMaterial color="#1e3a5f" roughness={0.08} metalness={0.78} />
+          </mesh>
+          {/* Architectural Roof Accent Trim */}
+          <mesh position={[0.6, 7.8, 0.8]}>
+            <boxGeometry args={[12.4, 0.22, 11.2]} />
+            <meshStandardMaterial color={v.accent} metalness={0.8} roughness={0.22} emissive={v.accent} emissiveIntensity={isNight ? 1.1 : 0.15} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+export default function DubaiCity({ timeOfDay, weather = 'sunny', onSelectLandmark, onSelectBuilding }) {
+  const isNight = timeOfDay === 'night' || timeOfDay === 'evening';
+  const isRain = weather === 'rain';
   const plazaTex = useMemo(() => createPlazaTexture(), []);
   const roadTexEW = useMemo(() => {
     const t = createRoadTexture().clone();
@@ -788,7 +1142,7 @@ export default function DubaiCity({ timeOfDay, onSelectLandmark, onSelectBuildin
       {/* Modern landscaped urban ground instead of flat sand */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
         <planeGeometry args={[480, 480]} />
-        <meshStandardMaterial color={isNight ? '#0a1220' : '#cfd7df'} roughness={0.92} />
+        <meshStandardMaterial color={isNight ? '#0a1220' : '#cfd7df'} roughness={isRain ? 0.28 : 0.92} />
       </mesh>
 
       {/* Lush Manicured Emerald Park Buffers framing the Bank Plaza */}
@@ -808,8 +1162,8 @@ export default function DubaiCity({ timeOfDay, onSelectLandmark, onSelectBuildin
         <meshStandardMaterial
           map={plazaTex}
           color={isNight ? '#94a3b8' : '#f4f6f9'}
-          roughness={0.42}
-          metalness={0.1}
+          roughness={isRain ? 0.14 : 0.42}
+          metalness={isRain ? 0.35 : 0.1}
         />
       </mesh>
 
@@ -822,27 +1176,28 @@ export default function DubaiCity({ timeOfDay, onSelectLandmark, onSelectBuildin
       {/* VIP Portico Driveway (Cleanly positioned between Mirror Reflecting Pools and Musical Fountain!) */}
       <mesh position={[0, 0.08, 42.0]} receiveShadow>
         <boxGeometry args={[124, 0.06, 5.0]} />
-        <meshStandardMaterial color="#273244" roughness={0.75} />
+        <meshStandardMaterial color="#273244" roughness={isRain ? 0.18 : 0.75} metalness={isRain ? 0.25 : 0.05} />
       </mesh>
 
       {/* Grand Multi-Lane Boulevards */}
       <mesh position={[0, 0.06, 70]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
         <planeGeometry args={[12, 300]} />
-        <meshStandardMaterial map={roadTexEW} roughness={0.85} />
+        <meshStandardMaterial map={roadTexEW} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
       <mesh position={[0, 0.06, -60]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
         <planeGeometry args={[12, 300]} />
-        <meshStandardMaterial map={roadTexEW} roughness={0.85} />
+        <meshStandardMaterial map={roadTexEW} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
       <mesh position={[-62, 0.07, 6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[11, 260]} />
-        <meshStandardMaterial map={roadTexNS} roughness={0.85} />
+        <meshStandardMaterial map={roadTexNS} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
       <mesh position={[62, 0.07, 6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[11, 260]} />
-        <meshStandardMaterial map={roadTexNS} roughness={0.85} />
+        <meshStandardMaterial map={roadTexNS} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
 
+      <OpenWorldUrbanDistrict isNight={isNight} isRain={isRain} />
       <CentralFountain isNight={isNight} />
       <BurjRoyalHotel isNight={isNight} onSelectLandmark={onSelectLandmark} />
       <DubaiGrandMall isNight={isNight} onSelectLandmark={onSelectLandmark} />

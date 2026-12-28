@@ -507,6 +507,8 @@ export function EntertainmentPanel({
 export function SettingsPanel({
   timeOfDay,
   setTimeOfDay,
+  weather = 'sunny',
+  setWeather,
   activeRole,
   setActiveRole,
   voiceEnabled,
@@ -575,27 +577,51 @@ export function SettingsPanel({
 
       <div className="form-card">
         <div className="section-title">
-          <Sliders size={15} /> Thời tiết 3D, Đồ họa & Camera
+          <Sliders size={15} /> Thời gian (5 mốc), Thời tiết (4 chế độ) &amp; Đồ họa 3D
         </div>
-        <div className="segmented-3">
-          <button className={timeOfDay === 'day' ? 'active' : ''} onClick={() => setTimeOfDay('day')}>
-            <Sun size={14} /> Ngày
-          </button>
-          <button className={timeOfDay === 'sunset' ? 'active' : ''} onClick={() => setTimeOfDay('sunset')}>
-            <Sunset size={14} /> Hoàng hôn
-          </button>
-          <button className={timeOfDay === 'night' ? 'active' : ''} onClick={() => setTimeOfDay('night')}>
-            <Moon size={14} /> Đêm
-          </button>
+        <label className="field-label">Thời gian trong ngày</label>
+        <div className="env-pill-group wide-pills">
+          {[
+            ['morning', 'Sáng'],
+            ['noon', 'Trưa'],
+            ['afternoon', 'Chiều'],
+            ['evening', 'Tối'],
+            ['night', 'Đêm'],
+          ].map(([id, label]) => (
+            <button key={id} className={timeOfDay === id ? 'active' : ''} onClick={() => setTimeOfDay(id)}>
+              {label}
+            </button>
+          ))}
         </div>
 
-        <div className="toggle-row" style={{ marginTop: 12 }}>
-          <span>Chất lượng đồ họa 3D</span>
-          <button
-            className="btn-secondary btn-sm"
-            onClick={() => setGraphicsQuality(graphicsQuality === 'high' ? 'smooth' : 'high')}
-          >
-            {graphicsQuality === 'high' ? 'Cao (Bóng đổ đẹp)' : 'Mượt (Tối ưu FPS)'}
+        {setWeather && (
+          <>
+            <label className="field-label" style={{ marginTop: 10 }}>Thời tiết thế giới mở</label>
+            <div className="env-pill-group wide-pills">
+              {[
+                ['sunny', 'Trời nắng'],
+                ['cloudy', 'Nhiều mây'],
+                ['rain', 'Mưa 3D'],
+                ['fog', 'Sương mù'],
+              ].map(([id, label]) => (
+                <button key={id} className={weather === id ? 'active' : ''} onClick={() => setWeather(id)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <label className="field-label" style={{ marginTop: 10 }}>Chất lượng đồ họa 3D (Tối ưu FPS)</label>
+        <div className="segmented-3">
+          <button className={graphicsQuality === 'low' ? 'active' : ''} onClick={() => setGraphicsQuality('low')}>
+            Thấp (Mượt)
+          </button>
+          <button className={graphicsQuality === 'medium' ? 'active' : ''} onClick={() => setGraphicsQuality('medium')}>
+            Trung bình
+          </button>
+          <button className={graphicsQuality === 'high' ? 'active' : ''} onClick={() => setGraphicsQuality('high')}>
+            Cao (PBR)
           </button>
         </div>
 

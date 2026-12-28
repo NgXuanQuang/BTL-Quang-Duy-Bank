@@ -43,9 +43,45 @@ import {
   EnterprisePanel,
 } from './components/CommandAndEnterprisePanels';
 import { RoomInfoPopup } from './components/ControlHub52';
+import FirstPersonHud from './components/FirstPersonHud';
+import SimulationCenterPanel, { SIMULATION_SCENARIOS } from './components/SimulationCenterPanel';
+import {
+  ReceptionDialogueModal,
+  QueueKioskModal,
+  TellerTransactionModal,
+  AtmSimulatorModal,
+  TouchscreenInfoModal,
+  SavedReceiptsModal,
+  StaffQuickChatModal,
+  EscQuickMenuModal,
+  ElevatorModal,
+} from './components/CustomerInteractiveModals';
+import { CUSTOMER_SPAWN, CUSTOMER_JOURNEY_STEPS } from './scene/worldColliders';
+import { SIMULATION_WORKFLOWS } from './services/simulationWorkflows';
+import { INITIAL_DRIVABLE_VEHICLES } from './scene/DrivableVehicles';
+import {
+  MiniMapRadar,
+  CctvSecurityOverlay,
+  VehiclesControlPanel,
+  CameraControlPanel,
+} from './components/OpenWorldHud';
 import { X } from 'lucide-react';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const buildInitialSimStates = () =>
+  Object.fromEntries(
+    SIMULATION_SCENARIOS.map((s) => [
+      s.id,
+      {
+        status: 'idle',
+        progress: 0,
+        stepIndex: -1,
+        totalSteps: SIMULATION_WORKFLOWS[s.id]?.steps?.length || 12,
+        log: 'Sẵn sàng — Nhấn START để khởi chạy đủ 12–13 quy trình chậm rõ nét.',
+      },
+    ])
+  );
 
 export default function App() {
   // Core Backend-Synced Data
@@ -85,9 +121,10 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [preselectedTaskEmpId, setPreselectedTaskEmpId] = useState(null);
 
-  // 3D Scene & Camera State (Crisp bright modern Dubai daylight showcases pearl marble, oak, reflecting pools & glass!)
-  const [timeOfDay, setTimeOfDay] = useState('day'); // 'day' | 'sunset' | 'night'
-  const [graphicsQuality, setGraphicsQuality] = useState('high');
+  // 3D Scene, Time-of-Day (5 stages), Weather (4 modes) & 3-Tier Graphics Quality
+  const [timeOfDay, setTimeOfDay] = useState('noon'); // 'morning' | 'noon' | 'afternoon' | 'evening' | 'night'
+  const [weather, setWeather] = useState('sunny'); // 'sunny' | 'cloudy' | 'rain' | 'fog'
+  const [graphicsQuality, setGraphicsQuality] = useState('high'); // 'low' | 'medium' | 'high'
   const [cameraSensitivity, setCameraSensitivity] = useState(1.0);
   const [showAllLabels, setShowAllLabels] = useState(false);
   const [viewMode, setViewMode] = useState('exterior'); // 'exterior' (tòa nhà hoàn chỉnh) | 'open' (mở xem 28 phòng bên trong)
@@ -133,12 +170,71 @@ export default function App() {
   const [activeVipGuest, setActiveVipGuest] = useState(null);
   const vipCarPosRef = useRef(new THREE.Vector3(0, 0.1, 21.5));
 
-  // Audio & Voice State
+  // Audio & Voice State (Independent Voice & SFX toggles!)
   const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [sfxEnabled, setSfxEnabled] = useState(true);
   const [voiceVolume, setVoiceVolume] = useState(0.85);
   const [subtitle, setSubtitle] = useState(null);
   const [musicState, setMusicState] = useState(musicEngine.getState());
   const [stageEffectsEnabled, setStageEffectsEnabled] = useState(true);
+
+  // === 5-MODE GTA-5 CAMERA, VEHICLES (F), CCTV, BOOKMARKS & 16-STEP CUSTOMER STATE ===
+  const [cameraMode, setCameraMode] = useState('free'); // 'tp' | 'fp' | 'free' | 'cinematic' | 'cctv' | 'meeting'
+  const [activeCctvIndex, setActiveCctvIndex] = useState(0);
+  const [tpHeightOffset, setTpHeightOffset] = useState(0);
+  const [tpTargetLock, setTpTargetLock] = useState(false);
+  const [cameraBookmarks, setCameraBookmarks] = useState([
+    { id: 'bm-front', name: 'Mặt tiền DUY QUANG BANK', pos: [0, 38, 114], target: [0, 14, 2] },
+    { id: 'bm-street', name: 'Đại lộ & DQ Coffee / Mart', pos: [52, 22, 112], target: [0, 6, 68] },
+  ]);
+  const cameraLiveRef = useRef({ pos: [0, 38, 114], target: [0, 14, 2] });
+  const [drivingVehicleId, setDrivingVehicleId] = useState(null);
+  const [drivingSpeedKmh, setDrivingSpeedKmh] = useState(0);
+  const [nearestVehicle, setNearestVehicle] = useState(null);
+  const [playerActionLabel, setPlayerActionLabel] = useState('Sẵn sàng');
+  const vehiclesPosRef = useRef(
+    Object.fromEntries(INITIAL_DRIVABLE_VEHICLES.map((v) => [v.id, { ...v, speedKmh: 0 }]))
+  );
+  const [pointerLocked, setPointerLocked] = useState(false);
+  const [playerDoorsOpen, setPlayerDoorsOpen] = useState(false);
+  const [meetingDoorOpen, setMeetingDoorOpen] = useState(false);
+  const [emergencyDoorOpen, setEmergencyDoorOpen] = useState(false);
+  const [elevatorOpen, setElevatorOpen] = useState(false);
+  const [nearestInteractable, setNearestInteractable] = useState(null);
+  const [playerSeated, setPlayerSeated] = useState(false);
+  const [playerSeatTransform, setPlayerSeatTransform] = useState(null);
+  const [playerGreetingPulse, setPlayerGreetingPulse] = useState(0);
+  const [journeyStep, setJourneyStep] = useState(1);
+  const [selectedCustomerService, setSelectedCustomerService] = useState(BANK_SERVICES[0]);
+  const [customerTicketNumber, setCustomerTicketNumber] = useState(null);
+  const [savedReceipts, setSavedReceipts] = useState([]);
+  const [activeModal, setActiveModal] = useState(null); // 'reception' | 'kiosk' | 'teller' | 'atm' | 'touchscreen' | 'receipts' | 'staff' | 'esc' | 'elevator'
+  const [chatStaffEmployee, setChatStaffEmployee] = useState(null);
+
+  const mobileInputRef = useRef({ moveX: 0, moveY: 0, sprint: false, lookDeltaX: 0, lookDeltaY: 0 });
+  const playerTeleportRef = useRef(null);
+  const playerStateRef = useRef({ x: CUSTOMER_SPAWN.x, y: 0.4, z: CUSTOMER_SPAWN.z, yaw: CUSTOMER_SPAWN.yaw });
+  const greetedReceptionRef = useRef(false);
+  const prevDoorOpenRef = useRef(false);
+  const waitingCallTimerRef = useRef(null);
+  const ticketCounterRef = useRef(101);
+
+  // === SIMULATION CENTER (12 INDEPENDENT SCENARIOS — 9–10 STEPS EACH, NONE AUTO-START ON LOAD!) ===
+  const [simStates, setSimStates] = useState(buildInitialSimStates);
+  const [simSpeed, setSimSpeed] = useState(1);
+  const [simFollowThirdPerson, setSimFollowThirdPerson] = useState(false);
+  const simSpeedRef = useRef(1);
+  const simFollowT3Ref = useRef(false);
+  const simActorPosRef = useRef({ x: 0, y: 0.4, z: 38, rotY: Math.PI, active: false });
+  const simCtrlRefs = useRef({});
+
+  useEffect(() => {
+    simSpeedRef.current = simSpeed;
+  }, [simSpeed]);
+
+  useEffect(() => {
+    simFollowT3Ref.current = simFollowThirdPerson;
+  }, [simFollowThirdPerson]);
 
   const meetingAbortRef = useRef(false);
 
@@ -164,6 +260,21 @@ export default function App() {
       setReports(data.reports || []);
       setPayrollRuns(data.payrollRuns || []);
       setCustomerSims(data.customerSims || []);
+      // Populate saved e-receipt archive from existing simulated transactions
+      setSavedReceipts((prev) => {
+        const fromDb = (data.customerSims || []).map((c) => ({
+          receiptCode: c.receipt_code || `DQB-${c.id}`,
+          customerName: c.customer_name,
+          serviceName: c.service_name || 'Dịch vụ ngân hàng mô phỏng',
+          amountLabel: c.amount_label || 'Dữ liệu mô phỏng',
+          staffName: c.handled_by || 'Dư Quốc Việt',
+          roomName: c.room_name || 'Quầy giao dịch',
+          createdAt: c.created_at ? new Date(c.created_at).toLocaleString('vi-VN') : new Date().toLocaleString('vi-VN'),
+          note: c.note || 'Giao dịch mô phỏng lưu trên hệ thống',
+        }));
+        const existingCodes = new Set(prev.map((r) => r.receiptCode));
+        return [...prev, ...fromDb.filter((r) => !existingCodes.has(r.receiptCode))];
+      });
       setVipBookings(data.vipBookings || []);
       setWorkHistory(data.workHistory || []);
       setAttendance(data.attendance || []);
@@ -203,8 +314,18 @@ export default function App() {
   }, [voiceEnabled]);
 
   useEffect(() => {
+    voiceEngine.setSfxEnabled(sfxEnabled);
+  }, [sfxEnabled]);
+
+  useEffect(() => {
     voiceEngine.setVolume(voiceVolume);
   }, [voiceVolume]);
+
+  useEffect(() => {
+    return () => {
+      if (waitingCallTimerRef.current) clearTimeout(waitingCallTimerRef.current);
+    };
+  }, []);
 
   // Scenic Auto Camera Tour interval ("Camera tự động")
   useEffect(() => {
@@ -906,6 +1027,14 @@ export default function App() {
 
   // Module Navigation handler
   const handleSelectModule = (modId) => {
+    if (modId === 'fp-shortcut') {
+      handleSelectCameraMode('fp');
+      return;
+    }
+    if (modId === 'tp-shortcut') {
+      handleSelectCameraMode('tp');
+      return;
+    }
     if (activeModule === modId && drawerOpen) {
       setDrawerOpen(false);
       return;
@@ -1658,6 +1787,807 @@ export default function App() {
     }
   };
 
+  // ================= 6-MODE CAMERA CONTROLLER (Overview / Free 360 / First Person / Third Person / Employee / Meeting) =================
+  const handleSelectCameraMode = useCallback(
+    (mode) => {
+      setAutoCameraTour(false);
+      if (mode === 'fp' || mode === 'tp') {
+        const enteringFresh = cameraMode !== 'fp' && cameraMode !== 'tp';
+        setDrawerOpen(false);
+        setAutoOrbit360(false);
+        setFollowedEmployeeId(null);
+        setSelectedRoomId(null);
+        setCameraMode(mode);
+        if (enteringFresh) {
+          setPlayerSeated(false);
+          setPlayerSeatTransform(null);
+          playerTeleportRef.current = { ...CUSTOMER_SPAWN };
+          voiceEngine.playInteractPop();
+          voiceEngine.speak({
+            speaker: 'Hướng dẫn viên AI DUY QUANG BANK',
+            role: 'Chế độ Nhập vai Khách hàng 3D',
+            text:
+              mode === 'fp'
+                ? 'Chào mừng Quý khách đến bãi đỗ xe DUY QUANG BANK! Hãy dùng phím W A S D để tiến tới cửa kính tự động, xoay chuột 360 độ và nhấn phím E để tương tác với nhân viên AI.'
+                : 'Đã chuyển sang Góc nhìn Thứ ba! Bạn có thể quan sát trực tiếp nhân vật khách hàng bước vào ngân hàng và tương tác đủ 15 bước.',
+            accent: '#38bdf8',
+            priority: true,
+          });
+        }
+        showToast(
+          mode === 'fp'
+            ? '🚶 Góc nhìn Thứ nhất (First Person): WASD đi bộ • Chuột xoay 360° • E tương tác • ESC mở menu'
+            : '👤 Góc nhìn Thứ ba (Third Person): Quan sát trực tiếp nhân vật khách hàng'
+        );
+      } else if (mode === 'overview' || mode === 'free') {
+        setCameraMode('free');
+        setDrivingVehicleId(null);
+        setAutoOrbit360(false);
+        setFollowedEmployeeId(null);
+        setPlayerSeated(false);
+        setViewMode('exterior');
+        setIsolatedFloor(null);
+        flyCamera([0, 38, 114], [0, 14, 2]);
+        showToast('🧭 Free Camera: Bay tự do (WASD + Q/E lên xuống + Chuột xoay 360°)');
+      } else if (mode === 'cinematic') {
+        setCameraMode('cinematic');
+        setDrivingVehicleId(null);
+        setDrawerOpen(false);
+        setAutoOrbit360(false);
+        setFollowedEmployeeId(null);
+        setPlayerSeated(false);
+        setViewMode('exterior');
+        showToast('🎬 Cinematic Camera: Đang quay kiến trúc tự động quanh DUY QUANG BANK');
+      } else if (mode === 'cctv') {
+        setCameraMode('cctv');
+        setDrivingVehicleId(null);
+        setDrawerOpen(false);
+        setAutoOrbit360(false);
+        setFollowedEmployeeId(null);
+        setPlayerSeated(false);
+        showToast('🛡 Security Camera (CCTV): Đang xem 6 kênh camera an ninh ngân hàng');
+      } else if (mode === 'free360') {
+        setCameraMode('free');
+        setFollowedEmployeeId(null);
+        setPlayerSeated(false);
+        setAutoOrbit360(true);
+        showToast('🔄 Camera Tự do 360° quanh DUY QUANG BANK');
+      } else if (mode === 'meeting') {
+        setCameraMode('meeting');
+        setDrivingVehicleId(null);
+        setAutoOrbit360(false);
+        setFollowedEmployeeId(null);
+        setPlayerSeated(false);
+        setViewMode('open');
+        setMeetingDoorOpen(true);
+        setSelectedRoomId('f4-boardroom');
+        flyCamera([-21.2, 16.5, -17.5], [-21.2, 1.4, -31.0]);
+        showToast('🎥 Camera Phòng Họp Hội đồng');
+      } else if (mode === 'follow-employee') {
+        setCameraMode('free');
+        setAutoOrbit360(false);
+        setPlayerSeated(false);
+        setViewMode('open');
+        const targetEmp = selectedEmployeeId || 'emp-01';
+        setFollowedEmployeeId(targetEmp);
+        showToast('👤 Camera đang theo dõi nhân viên AI');
+      }
+    },
+    [cameraMode, flyCamera, selectedEmployeeId, showToast]
+  );
+
+  // Cycle 5 GTA-5 Camera Modes with [C] Key (works globally across all 5 camera modes!)
+  const handleCycleCameraMode = useCallback(() => {
+    const order = ['tp', 'fp', 'free', 'cinematic', 'cctv'];
+    const idx = order.indexOf(cameraMode);
+    const next = order[(idx + 1) % order.length];
+    handleSelectCameraMode(next);
+  }, [cameraMode, handleSelectCameraMode]);
+
+  useEffect(() => {
+    const onGlobalKey = (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      if (activeModal) return;
+      if (e.code === 'KeyC' && !e.repeat) {
+        e.preventDefault();
+        handleCycleCameraMode();
+      } else if (e.code === 'Escape' && (cameraMode === 'cctv' || cameraMode === 'cinematic')) {
+        handleSelectCameraMode('free');
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, [activeModal, cameraMode, handleCycleCameraMode, handleSelectCameraMode]);
+
+  // Enter / Exit Drivable Vehicles ([F] Key or Vehicles Drawer!)
+  const handleToggleVehicle = useCallback(
+    (explicitVehicleId = null) => {
+      if (drivingVehicleId && (!explicitVehicleId || explicitVehicleId === drivingVehicleId)) {
+        const veh = vehiclesPosRef.current[drivingVehicleId];
+        setDrivingVehicleId(null);
+        setDrivingSpeedKmh(0);
+        setPlayerActionLabel('Đứng yên');
+        if (veh) {
+          // Step cleanly out onto the left driver-side door of the parked vehicle
+          const exitX = veh.x - Math.cos(veh.rotY || 0) * 2.3;
+          const exitZ = veh.z + Math.sin(veh.rotY || 0) * 2.3;
+          playerTeleportRef.current = { x: exitX, y: 0.14, z: exitZ, yaw: (veh.rotY || 0) + Math.PI };
+        }
+        voiceEngine.playInteractPop();
+        showToast('🚶 Đã xuống xe — Dùng WASD để đi bộ vào DUY QUANG BANK!');
+        return;
+      }
+
+      const targetVeh = explicitVehicleId
+        ? vehiclesPosRef.current[explicitVehicleId]
+        : nearestVehicle;
+
+      if (!targetVeh) {
+        showToast('Hãy lại gần Xe VIP, Xe nhân viên hoặc Xe máy rồi nhấn [F] để lên xe!');
+        return;
+      }
+
+      setDrawerOpen(false);
+      setPlayerSeated(false);
+      setPlayerSeatTransform(null);
+      setDrivingVehicleId(targetVeh.id);
+      setPlayerActionLabel('Đang lái xe');
+      if (cameraMode !== 'tp' && cameraMode !== 'fp') {
+        setCameraMode('tp');
+      }
+      voiceEngine.playEngineStart();
+      showToast(`🚘 Đã lên ${targetVeh.name}! W/S Ga-Phanh • A/D Lái • H Còi • F Xuống xe`, 'success');
+    },
+    [drivingVehicleId, nearestVehicle, cameraMode, showToast]
+  );
+
+  const handleTeleportToVehicle = useCallback(
+    (vehId) => {
+      const veh = vehiclesPosRef.current[vehId];
+      if (!veh) return;
+      setDrivingVehicleId(null);
+      setDrawerOpen(false);
+      setCameraMode('tp');
+      playerTeleportRef.current = { x: veh.x - 2.4, y: 0.14, z: veh.z + 2.2, yaw: 0 };
+      showToast(`🚶 Đã di chuyển tới cạnh ${veh.name} — Nhấn [F] để lên lái!`);
+    },
+    [showToast]
+  );
+
+  const handleSaveCameraBookmark = (name) => {
+    const live = cameraLiveRef.current;
+    const bm = { id: `bm-${Date.now()}`, name, pos: [...live.pos], target: [...live.target] };
+    setCameraBookmarks((prev) => [bm, ...prev]);
+    showToast(`📌 Đã lưu góc nhìn: "${name}"`, 'success');
+  };
+
+  // ================= 15-STEP CUSTOMER INTERACTIVE JOURNEY & WORLD PROXIMITY =================
+  const handlePlayerProximity = useCallback((px, pz) => {
+    // 1. Automatic Front Glass Sliding Doors (radius 6.6m around [0, 36.2])
+    const distMainDoor = Math.hypot(px - 0, pz - 36.2);
+    const shouldOpenMain = distMainDoor < 6.6;
+    if (shouldOpenMain !== prevDoorOpenRef.current) {
+      prevDoorOpenRef.current = shouldOpenMain;
+      setPlayerDoorsOpen(shouldOpenMain);
+      if (shouldOpenMain) {
+        voiceEngine.playDoorSlide();
+        setJourneyStep((st) => (st < 3 ? 3 : st));
+      }
+    }
+
+    // 2. Automatic Meeting & Emergency Glass Doors
+    setMeetingDoorOpen(Math.hypot(px - -21.2, pz - -25.3) < 4.8);
+    setEmergencyDoorOpen(Math.hypot(px - -4.2, pz - -25.3) < 4.8);
+
+    // 3. Auto-advance walking steps of the 15-step Customer Journey
+    if (pz < 44.5) {
+      setJourneyStep((st) => (st === 1 ? 2 : st));
+    }
+    if (pz < 34.4 && Math.abs(px) < 12) {
+      setJourneyStep((st) => (st < 4 ? 4 : st));
+    }
+    // Reception auto-greeting by Nguyễn Văn Đức when approaching lobby desk!
+    if (Math.hypot(px - 1.5, pz - 28.9) < 6.8 && !greetedReceptionRef.current) {
+      greetedReceptionRef.current = true;
+      setJourneyStep((st) => (st < 5 ? 5 : st));
+      voiceEngine.playChime();
+      voiceEngine.speak({
+        speaker: 'Nguyễn Văn Đức',
+        role: 'Trưởng nhóm Lễ tân • DUY QUANG BANK',
+        employeeId: 'emp-01',
+        text: 'Kính chào Quý khách đến với DUY QUANG BANK! Em là Nguyễn Văn Đức. Mời anh chị nhấn phím E để trò chuyện và chọn dịch vụ ngân hàng hôm nay ạ!',
+        pitch: 1.02,
+        rate: 1.02,
+        accent: '#f5d061',
+      });
+    }
+    // Step 16 completion: walking back outside the bank after finishing transaction!
+    setJourneyStep((st) => {
+      if (st >= 15 && st <= 16 && pz > 39.2) {
+        voiceEngine.playSuccessFanfare();
+        voiceEngine.speak({
+          speaker: 'Nguyễn Văn Đức',
+          role: 'Lễ tân DUY QUANG BANK',
+          employeeId: 'emp-01',
+          text: 'Cảm ơn Quý khách đã trải nghiệm dịch vụ tại DUY QUANG BANK! Chúc Quý khách một ngày tuyệt vời và hẹn gặp lại!',
+          pitch: 1.02,
+          rate: 1.02,
+          accent: '#22c55e',
+          priority: true,
+        });
+        showToast('🎉 Hoàn tất trọn vẹn 16/16 bước trải nghiệm Khách hàng DUY QUANG BANK!', 'success');
+        return 17;
+      }
+      return st;
+    });
+  }, [showToast]);
+
+  const handlePlayerInteract = useCallback(() => {
+    // If seated on waiting sofa -> Stand up cleanly!
+    if (playerSeated) {
+      voiceEngine.playChairSit();
+      setPlayerSeated(false);
+      setPlayerSeatTransform(null);
+      showToast('Đã đứng dậy khỏi ghế chờ.');
+      return;
+    }
+
+    if (!nearestInteractable) {
+      showToast('Hãy tiến lại gần quầy, máy lấy số, ghế chờ, ATM hoặc cửa để nhấn [E] tương tác.');
+      return;
+    }
+
+    const it = nearestInteractable;
+    setPlayerGreetingPulse(Date.now());
+    voiceEngine.playInteractPop();
+
+    switch (it.type) {
+      case 'door':
+        setPlayerDoorsOpen((v) => {
+          voiceEngine.playDoorSlide();
+          return !v;
+        });
+        break;
+      case 'reception':
+        setJourneyStep((st) => Math.max(st, 5));
+        setActiveModal('reception');
+        break;
+      case 'kiosk':
+        setJourneyStep((st) => Math.max(st, 7));
+        setActiveModal('kiosk');
+        break;
+      case 'touchscreen':
+        setActiveModal('touchscreen');
+        break;
+      case 'seat':
+        voiceEngine.playChairSit();
+        setPlayerSeated(true);
+        setPlayerSeatTransform({ pos: it.seatPos, rotY: it.seatRotY });
+        showToast('🪑 Đã ngồi tại Khu vực chờ DUY QUANG BANK (Nhấn [E] để đứng dậy)');
+        if (customerTicketNumber) {
+          setJourneyStep((st) => Math.max(st, 8));
+          if (waitingCallTimerRef.current) clearTimeout(waitingCallTimerRef.current);
+          waitingCallTimerRef.current = setTimeout(() => {
+            voiceEngine.playChime();
+            setJourneyStep((st) => Math.max(st, 9));
+            voiceEngine.speak({
+              speaker: 'Hệ thống Gọi số Tự động AI',
+              role: 'Quầy Giao dịch số 01',
+              text: `Xin mời Quý khách mang số thứ tự ${customerTicketNumber} di chuyển đến Quầy Giao dịch số 1 gặp giao dịch viên Dư Quốc Việt!`,
+              accent: '#38bdf8',
+              priority: true,
+            });
+            showToast(`🔔 Đã đến lượt số ${customerTicketNumber}! Nhấn [E] đứng dậy và đến Quầy Giao dịch.`, 'success');
+          }, 3200);
+        }
+        break;
+      case 'teller':
+      case 'advisory': {
+        const tellerId = it.employeeId || 'emp-02';
+        setEmployees((prev) =>
+          prev.map((e) => (e.id === tellerId ? { ...e, status: 'Working' } : e))
+        );
+        setJourneyStep((st) => Math.max(st, 10));
+        setActiveModal('teller');
+        break;
+      }
+      case 'atm':
+        voiceEngine.playAtmBeep();
+        setActiveModal('atm');
+        break;
+      case 'meeting-door':
+        voiceEngine.playDoorSlide();
+        setMeetingDoorOpen((v) => !v);
+        showToast('🚪 Đã kích hoạt cửa Phòng Họp Lớn Hội đồng');
+        break;
+      case 'emergency-door':
+        voiceEngine.playDoorSlide();
+        setEmergencyDoorOpen((v) => !v);
+        showToast('🚨 Đã kích hoạt cửa Phòng Họp Khẩn Cấp');
+        break;
+      case 'elevator':
+        voiceEngine.playDoorSlide();
+        setElevatorOpen(true);
+        setActiveModal('elevator');
+        break;
+      case 'office-desk': {
+        const emp = employees.find((e) => e.id === it.employeeId);
+        if (emp) {
+          setChatStaffEmployee(emp);
+          setActiveModal('staff');
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }, [playerSeated, nearestInteractable, customerTicketNumber, employees, showToast]);
+
+  const handleSelectCustomerService = (svc) => {
+    setSelectedCustomerService(svc);
+    setJourneyStep((st) => Math.max(st, 7));
+    setActiveModal(null);
+    voiceEngine.playChime();
+    voiceEngine.speak({
+      speaker: 'Nguyễn Văn Đức',
+      role: 'Lễ tân AI • DUY QUANG BANK',
+      employeeId: 'emp-01',
+      text: `Dạ em đã ghi nhận dịch vụ ${svc.name}. Mời Quý khách di chuyển sang Máy lấy số thứ tự bên trái quầy lễ tân và nhấn phím E để nhận số ạ!`,
+      pitch: 1.02,
+      rate: 1.02,
+      accent: '#f5d061',
+      priority: true,
+    });
+    showToast(`Đã chọn "${svc.name}" — Đi sang Máy lấy số thứ tự (Bước 7)!`, 'success');
+  };
+
+  const handleIssueQueueTicket = (svc) => {
+    voiceEngine.playTicketBeep();
+    const num = `A-${ticketCounterRef.current}`;
+    ticketCounterRef.current += 1;
+    setCustomerTicketNumber(num);
+    setJourneyStep((st) => Math.max(st, 8));
+    voiceEngine.speak({
+      speaker: 'Máy Lấy Số Thông Minh AI',
+      role: 'DUY QUANG BANK',
+      text: `Số thứ tự của Quý khách là ${num} cho dịch vụ ${svc.name}. Xin mời Quý khách di chuyển sang Khu vực chờ bên trái và nhấn phím E để ngồi chờ gọi lượt!`,
+      accent: '#38bdf8',
+      priority: true,
+    });
+    showToast(`🎫 Đã cấp số ${num} — Hãy sang Khu vực chờ nhấn [E] để ngồi!`, 'success');
+  };
+
+  const handleCompleteInteractiveTransaction = async (receipt) => {
+    setSavedReceipts((prev) => [receipt, ...prev]);
+    setLatestReceipt(receipt);
+    setJourneyStep(16);
+    setEmployees((prev) =>
+      prev.map((e) => (e.id === 'emp-02' || e.id === 'emp-04' ? { ...e, status: 'Online' } : e))
+    );
+    try {
+      const saved = await api.createCustomerSim({
+        customerName: receipt.customerName,
+        serviceId: receipt.serviceId || 'transfer',
+        handledBy: receipt.staffName,
+        roomName: 'Quầy giao dịch',
+        customAmount: receipt.amountLabel,
+      });
+      setCustomerSims((prev) => [saved, ...prev]);
+    } catch {
+      // keep local receipt even if offline
+    }
+    showToast(`✅ Hoàn tất giao dịch! Hóa đơn ${receipt.receiptCode} đã lưu vào mục Hóa đơn.`, 'success');
+  };
+
+  const handleGuideToCurrentStep = () => {
+    const stepObj =
+      CUSTOMER_JOURNEY_STEPS[Math.min(Math.max(0, journeyStep - 1), CUSTOMER_JOURNEY_STEPS.length - 1)] ||
+      CUSTOMER_JOURNEY_STEPS[0];
+    setPlayerSeated(false);
+    setPlayerSeatTransform(null);
+    const [tx, tz] = stepObj.target;
+    const yaw = stepObj.id === 15 ? Math.PI : 0;
+    playerTeleportRef.current = { x: tx, z: tz, yaw };
+    voiceEngine.playInteractPop();
+    showToast(`🧭 Đã di chuyển tới điểm Bước ${stepObj.id}: ${stepObj.title}`);
+  };
+
+  const handleResetCustomerJourney = () => {
+    if (waitingCallTimerRef.current) clearTimeout(waitingCallTimerRef.current);
+    greetedReceptionRef.current = false;
+    setPlayerSeated(false);
+    setPlayerSeatTransform(null);
+    setCustomerTicketNumber(null);
+    setJourneyStep(1);
+    playerTeleportRef.current = { ...CUSTOMER_SPAWN };
+    voiceEngine.playInteractPop();
+    showToast('🔄 Đã đưa Khách hàng về Bãi đỗ xe — Sẵn sàng bắt đầu lại từ Bước 1!');
+  };
+
+  // ================= SIMULATION CENTER: 12 INDEPENDENT MULTI-STEP WORKFLOWS (9–10 STEPS EACH!) =================
+  const updateSimState = useCallback((simId, patch) => {
+    setSimStates((prev) => ({
+      ...prev,
+      [simId]: { ...(prev[simId] || { status: 'idle', progress: 0, stepIndex: -1, log: '' }), ...patch },
+    }));
+  }, []);
+
+  const simWait = useCallback(async (simId, ms, runId) => {
+    const scaledMs = Math.max(320, Math.round(ms / Math.max(0.5, simSpeedRef.current || 1)));
+    const stepMs = 100;
+    let elapsed = 0;
+    while (elapsed < scaledMs) {
+      const ctrl = simCtrlRefs.current[simId];
+      if (!ctrl || ctrl.stopped || ctrl.runId !== runId) {
+        throw new Error('SIM_STOPPED');
+      }
+      if (ctrl.paused) {
+        await wait(120);
+        continue;
+      }
+      await wait(Math.min(stepMs, scaledMs - elapsed));
+      elapsed += stepMs;
+    }
+    const ctrl = simCtrlRefs.current[simId];
+    if (!ctrl || ctrl.stopped || ctrl.runId !== runId) {
+      throw new Error('SIM_STOPPED');
+    }
+  }, []);
+
+  const playStepSfx = useCallback((sfx) => {
+    if (!sfx) return;
+    if (sfx === 'door') voiceEngine.playDoorSlide();
+    else if (sfx === 'ticket') voiceEngine.playTicketBeep();
+    else if (sfx === 'atm') voiceEngine.playAtmBeep();
+    else if (sfx === 'interact') voiceEngine.playInteractPop();
+    else if (sfx === 'sit') voiceEngine.playChairSit();
+    else if (sfx === 'chime') voiceEngine.playChime();
+    else if (sfx === 'alarm') voiceEngine.playEmergencyAlarm();
+    else if (sfx === 'success') voiceEngine.playSuccessFanfare();
+  }, []);
+
+  const handleStartSim = useCallback(
+    async (simId) => {
+      const wf = SIMULATION_WORKFLOWS[simId];
+      if (!wf || !wf.steps?.length) return;
+
+      const nextRunId = (simCtrlRefs.current[simId]?.runId || 0) + 1;
+      simCtrlRefs.current[simId] = { paused: false, stopped: false, runId: nextRunId };
+      const totalSteps = wf.steps.length;
+
+      updateSimState(simId, {
+        status: 'running',
+        progress: 4,
+        stepIndex: 0,
+        totalSteps,
+        log: `Bước 1/${totalSteps}: Đang khởi chạy quy trình...`,
+      });
+
+      // Set initial ideal view (respects Third-Person Simulation Follow if user enabled it!)
+      setCameraMode('free');
+      setDrivingVehicleId(null);
+      setAutoOrbit360(false);
+      setViewMode(wf.kind === 'vip-shuttle' ? 'exterior' : 'open');
+      if (!simFollowT3Ref.current && !wf.steps[0]?.camPos && wf.kind !== 'vip-shuttle') {
+        flyCamera([0, 26, 60], [0, 1.5, 22]);
+      }
+
+      const activeStaffTouched = new Set();
+
+      try {
+        for (let idx = 0; idx < totalSteps; idx++) {
+          const st = wf.steps[idx];
+          const pct = Math.round(((idx + 1) / totalSteps) * 100);
+
+          updateSimState(simId, {
+            stepIndex: idx,
+            progress: pct,
+            totalSteps,
+            log: `Bước ${idx + 1}/${totalSteps} • [${st.dept}] ${st.title}`,
+          });
+
+          // Mark current department staff as Working
+          if (st.staffId) {
+            activeStaffTouched.add(st.staffId);
+            setEmployees((prev) =>
+              prev.map((e) => (e.id === st.staffId ? { ...e, status: 'Working' } : e))
+            );
+          }
+
+          // Camera positioning (skip bird's-eye jump if user wants continuous T3 follow!)
+          if (!simFollowT3Ref.current && st.camPos && st.camTarget) {
+            flyCamera(st.camPos, st.camTarget);
+          }
+
+          // Sliding glass door / meeting / emergency / payroll FX triggers
+          if (st.openBoardroomDoor) setMeetingDoorOpen(true);
+          if (st.openEmergencyDoor) setEmergencyDoorOpen(true);
+          if (st.triggerEmergency) {
+            setEmergencyBanner({
+              reason: wf.title || 'Cảnh báo khẩn cấp mô phỏng toàn ngân hàng',
+              priority: 'KHẨN CẤP ĐẶC BIỆT',
+            });
+          }
+          if (st.clearEmergency) setEmergencyBanner(null);
+          if (st.summonMeeting && wf.attendees) {
+            setActiveMeeting({
+              type: wf.meetingType || 'standard',
+              title: wf.title,
+              attendeeIds: wf.attendees,
+            });
+          }
+          if (st.activatePayrollFx) setPayrollActive(true);
+          if (st.deactivatePayrollFx) setPayrollActive(false);
+
+          // 3D VIP Car smooth motion
+          if (typeof st.carProgress === 'number') {
+            setActiveVipRide({
+              customerName: 'Doanh nhân Quốc tế VIP',
+              pickupLocation: 'Khách sạn 5 sao Burj Royal Hotel',
+              vehicleModel: VIP_FLEET[0].model,
+              carModel: VIP_FLEET[0].model,
+              driverName: VIP_FLEET[0].driver,
+              stage: st.carProgress < 1 ? 'driving' : 'arrived',
+              carProgress: st.carProgress,
+            });
+          }
+
+          // 3D Realistic Articulated Customer / Candidate / VIP Guest choreography
+          if (st.arriveVipGuest && st.customerPos) {
+            setViewMode('open');
+            setActiveVipRide(null);
+            setActiveVipGuest({
+              customerName: 'Doanh nhân Quốc tế VIP',
+              serviceName: 'Đưa đón siêu xe VIP',
+              stepIndex: idx,
+              stepLabel: `${idx + 1}/${totalSteps}: ${st.title}`,
+              targetPos: st.customerPos,
+              pose: st.customerPose || 'walk',
+              facingY: st.customerFacingY,
+              hasReceipt: Boolean(st.hasReceipt),
+            });
+          } else if (st.customerPos) {
+            setActiveCustomerSim({
+              customerName: st.customerName || wf.customerName || 'Khách hàng mô phỏng',
+              serviceName: wf.serviceName || 'Dịch vụ ngân hàng 3D',
+              stepIndex: idx,
+              totalSteps,
+              stepLabel: `${idx + 1}/${totalSteps}: ${st.title}`,
+              targetPos: st.customerPos,
+              pose: st.customerPose || 'walk',
+              facingY: st.customerFacingY,
+              hasReceipt: Boolean(st.hasReceipt),
+            });
+          }
+
+          // Sound effects & Vietnamese AI Voice
+          playStepSfx(st.sfx);
+          if (st.voice) {
+            voiceEngine.speak({
+              speaker: st.voice.speaker,
+              role: st.voice.role,
+              employeeId: st.staffId || null,
+              text: st.voice.text,
+              accent: st.voice.accent || '#38bdf8',
+              priority: true,
+            });
+          }
+
+          // Real SQLite persistence hooks inside multi-step processes
+          if (st.doCheckinAll) {
+            try {
+              const att = await api.checkinAll();
+              if (Array.isArray(att)) setAttendance(att);
+            } catch {
+              // ignore offline
+            }
+          }
+          if (st.runPayrollDb) {
+            try {
+              const pr = await api.runPayroll({
+                period: `Kỳ Mô phỏng AI (${new Date().toLocaleDateString('vi-VN')})`,
+                processedBy: 'Đào Hải Phong & Nguyễn Xuân Quang',
+              });
+              setPayrollRuns((prev) => [pr, ...prev]);
+            } catch {
+              // ignore offline
+            }
+          }
+          if (st.saveRecruitment) {
+            try {
+              const rec = await api.createRecruitment({
+                candidateName: `Võ Tuấn Kiệt #${Date.now().toString().slice(-3)}`,
+                position: 'Kỹ sư Dữ liệu AI Fintech',
+                department: 'Phòng Dữ liệu AI',
+                score: 96,
+              });
+              setRecruitment((prev) => [rec, ...prev]);
+            } catch {
+              // ignore offline
+            }
+          }
+          if (st.generateDailyReport) {
+            try {
+              const rep = await api.generateReport({ reportType: 'daily', createdBy: 'Trợ lý Báo cáo AI • DUY QUANG BANK' });
+              setReports((prev) => [rep, ...prev]);
+            } catch {
+              // ignore offline
+            }
+          }
+          if (st.saveMeeting) {
+            try {
+              const savedM = await api.saveMeeting({
+                type: wf.meetingType || 'standard',
+                title: wf.title,
+                reason: 'Thực thi từ Simulation Center (9 bước chuẩn)',
+                priority: wf.meetingType === 'emergency' ? 'KHẨN CẤP' : 'Cao',
+                host: 'Nguyễn Xuân Quang (Giám đốc)',
+                attendees: wf.attendees || [],
+                transcript: wf.steps
+                  .filter((x) => x.voice)
+                  .map((x) => ({ speaker: x.voice.speaker, role: x.voice.role, text: x.voice.text })),
+                conclusion: 'Đã thống nhất nghị quyết và phân công liên phòng ban triển khai.',
+                minutes: `Biên bản tự động (${totalSteps} quy trình) lưu lúc ${new Date().toLocaleString('vi-VN')}.`,
+              });
+              setMeetings((prev) => [savedM, ...prev]);
+            } catch {
+              // ignore offline
+            }
+          }
+
+          await simWait(simId, st.durationMs || 1500, nextRunId);
+        }
+
+        // Emit Electronic Receipt & persist customer transaction to SQLite when applicable
+        if (wf.saveCustomerSim) {
+          const txCode = `DQB-SIM-${Date.now().toString().slice(-6)}`;
+          const roomObj = ROOM_MAP[wf.roomId] || ROOM_MAP['f1-tellers'];
+          const receipt = {
+            receiptCode: txCode,
+            customerName: wf.customerName,
+            serviceName: wf.serviceName,
+            amountLabel: wf.amountLabel,
+            staffName: wf.tellerName || 'Dư Quốc Việt',
+            roomName: roomObj.name,
+            createdAt: new Date().toLocaleString('vi-VN'),
+            note: `Hoàn tất trọn vẹn ${totalSteps} quy trình (${simId})`,
+          };
+          setSavedReceipts((prev) => [receipt, ...prev]);
+          setLatestReceipt(receipt);
+          try {
+            const saved = await api.createCustomerSim({
+              customerName: wf.customerName,
+              serviceId: wf.serviceId,
+              handledBy: wf.tellerName || 'Dư Quốc Việt',
+              roomName: roomObj.name,
+              customAmount: wf.amountLabel,
+            });
+            setCustomerSims((prev) => [saved, ...prev]);
+          } catch {
+            // ignore offline
+          }
+        }
+
+        // Cleanup temporary 3D actors & restore staff statuses to Online
+        setActiveCustomerSim(null);
+        setActiveVipRide(null);
+        setActiveVipGuest(null);
+        setActiveMeeting(null);
+        setEmergencyBanner(null);
+        setPayrollActive(false);
+        simActorPosRef.current.active = false;
+        if (activeStaffTouched.size > 0) {
+          setEmployees((prev) =>
+            prev.map((e) => (activeStaffTouched.has(e.id) ? { ...e, status: 'Online' } : e))
+          );
+        }
+
+        updateSimState(simId, {
+          status: 'completed',
+          progress: 100,
+          stepIndex: totalSteps,
+          totalSteps,
+          log: `✅ Hoàn tất trọn vẹn ${totalSteps}/${totalSteps} quy trình! Nhấn RESET để chạy lại.`,
+        });
+        showToast(`✅ Hoàn tất đủ ${totalSteps} quy trình kịch bản mô phỏng!`, 'success');
+      } catch (err) {
+        if (err?.message === 'SIM_STOPPED') {
+          setActiveCustomerSim(null);
+          setActiveVipRide(null);
+          setActiveVipGuest(null);
+          setActiveMeeting(null);
+          setEmergencyBanner(null);
+          setPayrollActive(false);
+          simActorPosRef.current.active = false;
+          if (activeStaffTouched.size > 0) {
+            setEmployees((prev) =>
+              prev.map((e) => (activeStaffTouched.has(e.id) ? { ...e, status: 'Online' } : e))
+            );
+          }
+        } else {
+          updateSimState(simId, { status: 'stopped', log: `Lỗi mô phỏng: ${err.message}` });
+        }
+      }
+    },
+    [flyCamera, playStepSfx, showToast, simWait, updateSimState]
+  );
+
+  const handlePauseSim = useCallback(
+    (simId) => {
+      if (!simCtrlRefs.current[simId]) return;
+      simCtrlRefs.current[simId].paused = true;
+      updateSimState(simId, { status: 'paused', log: '⏸ Đã tạm dừng — Nhấn RESUME để chạy tiếp.' });
+    },
+    [updateSimState]
+  );
+
+  const handleResumeSim = useCallback(
+    (simId) => {
+      if (!simCtrlRefs.current[simId]) return;
+      simCtrlRefs.current[simId].paused = false;
+      updateSimState(simId, { status: 'running', log: '▶ Đang tiếp tục thực thi kịch bản...' });
+    },
+    [updateSimState]
+  );
+
+  const handleStopSim = useCallback(
+    (simId) => {
+      if (simCtrlRefs.current[simId]) {
+        simCtrlRefs.current[simId].stopped = true;
+        simCtrlRefs.current[simId].paused = false;
+      }
+      voiceEngine.stopAll();
+      setActiveCustomerSim(null);
+      setActiveVipRide(null);
+      setActiveVipGuest(null);
+      setActiveMeeting(null);
+      setEmergencyBanner(null);
+      setPayrollActive(false);
+      updateSimState(simId, { status: 'stopped', log: '⏹ Đã dừng kịch bản theo yêu cầu.' });
+    },
+    [updateSimState]
+  );
+
+  const handleResetSim = useCallback(
+    (simId) => {
+      if (simCtrlRefs.current[simId]) {
+        simCtrlRefs.current[simId].stopped = true;
+        simCtrlRefs.current[simId].paused = false;
+      }
+      updateSimState(simId, {
+        status: 'idle',
+        progress: 0,
+        stepIndex: -1,
+        totalSteps: SIMULATION_WORKFLOWS[simId]?.steps?.length || 12,
+        log: 'Sẵn sàng — Nhấn START để khởi chạy đủ 12–13 quy trình chậm rõ nét.',
+      });
+    },
+    [updateSimState]
+  );
+
+  const handleStopAllSims = useCallback(() => {
+    SIMULATION_SCENARIOS.forEach((s) => {
+      if (simCtrlRefs.current[s.id]) {
+        simCtrlRefs.current[s.id].stopped = true;
+        simCtrlRefs.current[s.id].paused = false;
+      }
+    });
+    voiceEngine.stopAll();
+    setActiveCustomerSim(null);
+    setActiveVipRide(null);
+    setActiveVipGuest(null);
+    setActiveMeeting(null);
+    setEmergencyBanner(null);
+    setPayrollActive(false);
+    setSimStates(buildInitialSimStates());
+    showToast('⏹ Đã dừng và đặt lại toàn bộ các kịch bản mô phỏng.');
+  }, [showToast]);
+
+  const activeJourneyWaypoint =
+    journeyStep >= 1 && journeyStep <= CUSTOMER_JOURNEY_STEPS.length
+      ? CUSTOMER_JOURNEY_STEPS[journeyStep - 1].target
+      : null;
+
   const selectedEmployee = employees.find((e) => e.id === selectedEmployeeId) || null;
   const activeNavMeta = NAV_MODULES.find((m) => m.id === activeModule);
 
@@ -1667,11 +2597,15 @@ export default function App() {
       <div className="viewport-3d">
         <CityScene
           timeOfDay={timeOfDay}
+          weather={weather}
           graphicsQuality={graphicsQuality}
+          cameraMode={cameraMode}
+          activeCctvIndex={activeCctvIndex}
           cameraGoal={cameraGoal}
           cameraCommand={cameraCommand}
           autoOrbit360={autoOrbit360}
           cameraSensitivity={cameraSensitivity}
+          cameraLiveRef={cameraLiveRef}
           viewMode={viewMode}
           showInterior={showInterior}
           isolatedFloor={isolatedFloor}
@@ -1679,6 +2613,8 @@ export default function App() {
           selectedEmployeeId={selectedEmployeeId}
           followedEmployeeId={followedEmployeeId}
           followedEmpPosRef={followedEmpPosRef}
+          simFollowThirdPerson={simFollowThirdPerson}
+          simActorPosRef={simActorPosRef}
           selectedRoomId={selectedRoomId}
           speakingEmployeeId={subtitle?.employeeId || null}
           taskHighlightId={taskHighlightId}
@@ -1695,9 +2631,42 @@ export default function App() {
           stageEffectsEnabled={stageEffectsEnabled}
           honorEvent={honorEvent}
           showAllLabels={showAllLabels}
+          drivingVehicleId={drivingVehicleId}
+          vehiclesPosRef={vehiclesPosRef}
+          playerDoorsOpen={playerDoorsOpen}
+          meetingDoorOpen={meetingDoorOpen}
+          emergencyDoorOpen={emergencyDoorOpen}
+          elevatorOpen={elevatorOpen}
+          activeWaypoint={activeJourneyWaypoint}
+          nearestInteractable={nearestInteractable}
+          playerSeated={playerSeated}
+          playerSeatTransform={playerSeatTransform}
+          playerHasReceipt={savedReceipts.length > 0 && journeyStep >= 15}
+          playerGreetingPulse={playerGreetingPulse}
+          tpHeightOffset={tpHeightOffset}
+          tpTargetLock={tpTargetLock}
+          modalOpen={Boolean(activeModal)}
+          mobileInputRef={mobileInputRef}
+          playerTeleportRef={playerTeleportRef}
+          playerStateRef={playerStateRef}
+          onNearestChange={setNearestInteractable}
+          onNearestVehicleChange={setNearestVehicle}
+          onProximityUpdate={handlePlayerProximity}
+          onInteractKey={handlePlayerInteract}
+          onVehicleToggleKey={() => handleToggleVehicle(null)}
+          onCycleCameraKey={handleCycleCameraMode}
+          onToggleViewKey={() => handleSelectCameraMode(cameraMode === 'fp' ? 'tp' : 'fp')}
+          onEscMenu={() => setActiveModal((m) => (m === 'esc' ? null : 'esc'))}
+          onPointerLockChange={setPointerLocked}
+          onActionStateChange={setPlayerActionLabel}
+          onVehicleSpeedChange={setDrivingSpeedKmh}
+          onSelectNpc={(npc) => {
+            showToast(`👤 ${npc.name} (${npc.role}) — Trạng thái: ${npc.status}`);
+          }}
           onSelectEmployee={handleSelectEmployee}
           onSelectCustomer={(sim, isVip) => {
-            setActiveModule(isVip ? 'vip' : 'customers');
+            setActiveModule('customers');
+            setCustomerMainTab(isVip ? 'vip' : 'sim');
             setDrawerOpen(true);
             showToast(`${isVip ? 'Khách VIP' : 'Khách hàng'}: ${sim.customerName} – ${sim.stepLabel}`);
           }}
@@ -1708,37 +2677,57 @@ export default function App() {
         />
       </div>
 
-      {/* GLOBAL TOP HUD */}
-      <TopHeader
-        timeOfDay={timeOfDay}
-        setTimeOfDay={setTimeOfDay}
-        voiceEnabled={voiceEnabled}
-        setVoiceEnabled={setVoiceEnabled}
-        activeRole={activeRole}
-        autoModeState={autoModeState}
-        onToggleAutoModeQuick={() => {
-          if (!autoModeState.running) {
-            setActiveModule('command');
+      {/* GLOBAL TOP HUD (Hidden cleanly during immersive First/Third Person & CCTV modes!) */}
+      {cameraMode !== 'fp' && cameraMode !== 'tp' && cameraMode !== 'cctv' && (
+        <TopHeader
+          timeOfDay={timeOfDay}
+          setTimeOfDay={setTimeOfDay}
+          weather={weather}
+          setWeather={setWeather}
+          voiceEnabled={voiceEnabled}
+          setVoiceEnabled={setVoiceEnabled}
+          sfxEnabled={sfxEnabled}
+          setSfxEnabled={setSfxEnabled}
+          cameraMode={cameraMode}
+          savedReceiptsCount={savedReceipts.length}
+          onSelectCameraMode={handleSelectCameraMode}
+          onOpenSimCenter={() => {
+            setActiveModule('simulation');
             setDrawerOpen(true);
-            handleStartAutoMode();
-          } else if (autoModeState.paused) {
-            handleResumeAutoMode();
-          } else {
-            handlePauseAutoMode();
-          }
-        }}
-        onFlyCityOverview={() => handleFlyToLandmark('city-overview')}
-        onFlyBankExterior={() => {
-          setViewMode('open');
-          setIsolatedFloor(null);
-          handleFlyToLandmark('dq-bank');
-        }}
-        onTriggerEmergencyQuick={() => {
-          setActiveModule('meeting');
-          setMeetingSubTab('emergency');
-          setDrawerOpen(true);
-          handleSelectRoom(ROOM_MAP['f4-emergency']);
-        }}
+          }}
+          onOpenReceipts={() => setActiveModal('receipts')}
+          onTriggerEmergencyQuick={() => {
+            setActiveModule('meeting');
+            setMeetingSubTab('emergency');
+            setDrawerOpen(true);
+            handleSelectRoom(ROOM_MAP['f4-emergency']);
+          }}
+        />
+      )}
+
+      {/* LIVE GTA-5 STYLE 2D MINI-MAP RADAR (Top-Right Open-World HUD!) */}
+      {cameraMode !== 'cctv' && (
+        <MiniMapRadar
+          playerStateRef={playerStateRef}
+          vehiclesPosRef={vehiclesPosRef}
+          cameraMode={cameraMode}
+          actionLabel={playerActionLabel}
+          drivingSpeedKmh={drivingSpeedKmh}
+          drivingVehicleName={drivingVehicleId ? vehiclesPosRef.current[drivingVehicleId]?.name : null}
+          onClickMapOpen={() => {
+            setActiveModule('overview');
+            setOverviewSubTab('map');
+            setDrawerOpen(true);
+          }}
+        />
+      )}
+
+      {/* SECURITY CCTV OVERLAY (6 Switchable Live Feeds!) */}
+      <CctvSecurityOverlay
+        active={cameraMode === 'cctv'}
+        activeCctvIndex={activeCctvIndex}
+        onSelectCctv={setActiveCctvIndex}
+        onExitCctv={() => handleSelectCameraMode('free')}
       />
 
       {/* BANK-WIDE EMERGENCY ALERT BANNER */}
@@ -1749,13 +2738,15 @@ export default function App() {
         onDismiss={() => setEmergencyBanner(null)}
       />
 
-      {/* LEFT 14-MODULE NAVIGATION RAIL */}
-      <LeftNavRail
-        activeModule={activeModule}
-        drawerOpen={drawerOpen}
-        onSelectModule={handleSelectModule}
-        onToggleDrawer={() => setDrawerOpen((o) => !o)}
-      />
+      {/* LEFT NAVIGATION RAIL (Hidden in immersive First/Third Person mode so viewport is 100% open!) */}
+      {cameraMode !== 'fp' && cameraMode !== 'tp' && (
+        <LeftNavRail
+          activeModule={activeModule}
+          drawerOpen={drawerOpen}
+          onSelectModule={handleSelectModule}
+          onToggleDrawer={() => setDrawerOpen((o) => !o)}
+        />
+      )}
 
       {/* SLIDING ADMIN DRAWER PANEL */}
       {drawerOpen && (
@@ -1776,6 +2767,74 @@ export default function App() {
             </div>
           ) : (
             <>
+              {activeModule === 'vehicles' && (
+                <VehiclesControlPanel
+                  drivingVehicleId={drivingVehicleId}
+                  drivingSpeedKmh={drivingSpeedKmh}
+                  vehiclesPosRef={vehiclesPosRef}
+                  onDriveVehicleNow={(id) => handleToggleVehicle(id)}
+                  onExitVehicle={() => handleToggleVehicle(drivingVehicleId)}
+                  onTeleportToVehicle={handleTeleportToVehicle}
+                  onOpenVipDispatch={() => {
+                    setActiveModule('customers');
+                    setCustomerMainTab('vip');
+                    setDrawerOpen(true);
+                  }}
+                />
+              )}
+
+              {activeModule === 'camera' && (
+                <CameraControlPanel
+                  cameraMode={cameraMode}
+                  activeCctvIndex={activeCctvIndex}
+                  tpHeightOffset={tpHeightOffset}
+                  tpTargetLock={tpTargetLock}
+                  bookmarks={cameraBookmarks}
+                  onSelectCameraMode={handleSelectCameraMode}
+                  onSelectCctv={setActiveCctvIndex}
+                  onSetTpHeightOffset={setTpHeightOffset}
+                  onToggleTpTargetLock={() => setTpTargetLock((v) => !v)}
+                  onSaveBookmark={handleSaveCameraBookmark}
+                  onLoadBookmark={(bm) => {
+                    handleSelectCameraMode('free');
+                    flyCamera(bm.pos, bm.target);
+                    showToast(`📸 Đã chuyển tới góc nhìn: ${bm.name}`);
+                  }}
+                  onDeleteBookmark={(id) => setCameraBookmarks((prev) => prev.filter((b) => b.id !== id))}
+                />
+              )}
+
+              {activeModule === 'simulation' && (
+                <SimulationCenterPanel
+                  simStates={simStates}
+                  cameraMode={cameraMode}
+                  simSpeed={simSpeed}
+                  simFollowThirdPerson={simFollowThirdPerson}
+                  savedReceiptsCount={savedReceipts.length}
+                  onSetSimSpeed={setSimSpeed}
+                  onToggleSimFollowT3={() => {
+                    setSimFollowThirdPerson((v) => {
+                      const next = !v;
+                      showToast(
+                        next
+                          ? '🎥 Đã BẬT Góc nhìn Thứ 3 (T3) bám sát nhân vật mô phỏng!'
+                          : '⏹ Đã TẮT bám theo T3 — Trở về góc nhìn tự do.'
+                      );
+                      return next;
+                    });
+                  }}
+                  onStartSim={handleStartSim}
+                  onPauseSim={handlePauseSim}
+                  onResumeSim={handleResumeSim}
+                  onStopSim={handleStopSim}
+                  onResetSim={handleResetSim}
+                  onStopAllSims={handleStopAllSims}
+                  onEnterFirstPerson={() => handleSelectCameraMode('fp')}
+                  onEnterThirdPerson={() => handleSelectCameraMode('tp')}
+                  onOpenReceipts={() => setActiveModal('receipts')}
+                />
+              )}
+
               {activeModule === 'overview' && (
                 <>
                   <div className="drawer-subtabs">
@@ -2065,6 +3124,8 @@ export default function App() {
                 <SettingsPanel
                   timeOfDay={timeOfDay}
                   setTimeOfDay={setTimeOfDay}
+                  weather={weather}
+                  setWeather={setWeather}
                   activeRole={activeRole}
                   setActiveRole={setActiveRole}
                   voiceEnabled={voiceEnabled}
@@ -2117,18 +3178,171 @@ export default function App() {
         }}
       />
 
-      {/* CLEAN COMPACT 3D CAMERA PILL BAR (ONLY ESSENTIAL CONTROLS!) */}
+      {/* CLEAN COMPACT 6-MODE 3D CAMERA PILL BAR */}
       <Bottom3DControlBar
+        cameraMode={cameraMode}
         viewMode={viewMode}
         autoOrbit360={autoOrbit360}
+        simFollowThirdPerson={simFollowThirdPerson}
+        onSelectCameraMode={handleSelectCameraMode}
+        onToggleSimFollowT3={() => {
+          setSimFollowThirdPerson((v) => {
+            const next = !v;
+            showToast(
+              next
+                ? '🎥 Đã BẬT Góc nhìn T3 bám theo nhân vật mô phỏng!'
+                : '⏹ Đã TẮT Góc nhìn T3 mô phỏng.'
+            );
+            return next;
+          });
+        }}
         onToggleRoof={() => {
           const next = viewMode === 'open' ? 'exterior' : 'open';
           handleSetBankView(next, null);
         }}
-        onToggleOrbit360={() => setAutoOrbit360((v) => !v)}
+        onToggleOrbit360={() => {
+          const next = !autoOrbit360;
+          setAutoOrbit360(next);
+          setCameraMode(next ? 'free360' : 'overview');
+        }}
         onZoomIn={() => setCameraCommand({ action: 'zoomIn', ts: Date.now() })}
         onZoomOut={() => setCameraCommand({ action: 'zoomOut', ts: Date.now() })}
-        onResetCam={() => handle52Action('3d-reset-cam')}
+        onResetCam={() => handleSelectCameraMode('overview')}
+      />
+
+      {/* FIRST PERSON / THIRD PERSON INTERACTIVE HUD + DRIVING SPEEDOMETER + MOBILE VIRTUAL JOYSTICK */}
+      <FirstPersonHud
+        cameraMode={cameraMode}
+        pointerLocked={pointerLocked}
+        isSeated={playerSeated}
+        drivingVehicle={drivingVehicleId ? vehiclesPosRef.current[drivingVehicleId] : null}
+        drivingSpeedKmh={drivingSpeedKmh}
+        nearestInteractable={nearestInteractable}
+        nearestVehicle={nearestVehicle}
+        journeyStep={journeyStep}
+        ticketNumber={customerTicketNumber}
+        selectedServiceName={selectedCustomerService?.name}
+        savedReceiptsCount={savedReceipts.length}
+        voiceEnabled={voiceEnabled}
+        sfxEnabled={sfxEnabled}
+        mobileInputRef={mobileInputRef}
+        onToggleFpTp={() => handleSelectCameraMode(cameraMode === 'fp' ? 'tp' : 'fp')}
+        onCycleCamera={handleCycleCameraMode}
+        onExitToOverview={() => handleSelectCameraMode('free')}
+        onInteract={handlePlayerInteract}
+        onToggleVehicle={() => handleToggleVehicle(null)}
+        onGuideToCurrentStep={handleGuideToCurrentStep}
+        onAutoRunCustomerJourney={() => {
+          handleSelectCameraMode('free');
+          setSimFollowThirdPerson(true);
+          handleStartSim('transfer');
+        }}
+        onResetJourney={handleResetCustomerJourney}
+        onOpenReceipts={() => setActiveModal('receipts')}
+        onToggleVoice={() => setVoiceEnabled((v) => !v)}
+        onToggleSfx={() => setSfxEnabled((v) => !v)}
+        onOpenEscMenu={() => setActiveModal('esc')}
+      />
+
+      {/* INTERACTIVE CUSTOMER & ENVIRONMENT MODALS (Reception, Queue Kiosk, Teller Form + E-Receipt, ATM, Touchscreen, Staff, Elevator, ESC Menu) */}
+      <ReceptionDialogueModal
+        open={activeModal === 'reception'}
+        selectedServiceId={selectedCustomerService?.id}
+        onSelectService={handleSelectCustomerService}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <QueueKioskModal
+        open={activeModal === 'kiosk'}
+        selectedService={selectedCustomerService}
+        ticketNumber={customerTicketNumber}
+        onIssueTicket={handleIssueQueueTicket}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <TellerTransactionModal
+        open={activeModal === 'teller'}
+        initialService={selectedCustomerService}
+        ticketNumber={customerTicketNumber}
+        tellerEmployee={
+          employees.find((e) => e.id === (nearestInteractable?.employeeId || 'emp-02')) || employees[3]
+        }
+        onSubmitTransaction={handleCompleteInteractiveTransaction}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <AtmSimulatorModal
+        open={activeModal === 'atm'}
+        onCompleteAtmReceipt={(receipt) => {
+          setSavedReceipts((prev) => [receipt, ...prev]);
+          setLatestReceipt(receipt);
+        }}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <TouchscreenInfoModal
+        open={activeModal === 'touchscreen'}
+        onSelectServiceFromKiosk={(svc) => handleSelectCustomerService(svc)}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <SavedReceiptsModal
+        open={activeModal === 'receipts'}
+        receipts={savedReceipts}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <StaffQuickChatModal
+        open={activeModal === 'staff'}
+        employee={chatStaffEmployee}
+        onAssignTask={(emp) => {
+          setCameraMode('overview');
+          setPreselectedTaskEmpId(emp.id);
+          setActiveModule('tasks');
+          setDrawerOpen(true);
+        }}
+        onClose={() => setActiveModal(null)}
+      />
+
+      <ElevatorModal
+        open={activeModal === 'elevator'}
+        onSelectDestination={(dest) => {
+          setActiveModal(null);
+          setElevatorOpen(false);
+          if (dest === 'rooftop') {
+            handleSelectCameraMode('overview');
+            flyCamera([36, 48, 46], [0, 34, -2]);
+            showToast('🚁 Đã lên Sân thượng Helipad Tòa nhà DUY QUANG BANK!');
+          } else if (dest === 'boardroom') {
+            playerTeleportRef.current = { x: -21.2, z: -24.5, yaw: 0 };
+            setMeetingDoorOpen(true);
+            showToast('🏢 Đã di chuyển tới Khu Ban Lãnh đạo & Phòng Họp!');
+          } else {
+            playerTeleportRef.current = { x: 1.5, z: 30.2, yaw: 0 };
+            showToast('🏛 Đã quay về Đại sảnh Lễ tân!');
+          }
+        }}
+        onClose={() => {
+          setActiveModal(null);
+          setElevatorOpen(false);
+        }}
+      />
+
+      <EscQuickMenuModal
+        open={activeModal === 'esc'}
+        cameraMode={cameraMode}
+        voiceEnabled={voiceEnabled}
+        sfxEnabled={sfxEnabled}
+        onResume={() => setActiveModal(null)}
+        onSwitchMode={(m) => handleSelectCameraMode(m)}
+        onOpenSimCenter={() => {
+          handleSelectCameraMode('overview');
+          setActiveModule('simulation');
+          setDrawerOpen(true);
+        }}
+        onOpenReceipts={() => setActiveModal('receipts')}
+        onToggleVoice={() => setVoiceEnabled((v) => !v)}
+        onToggleSfx={() => setSfxEnabled((v) => !v)}
       />
 
       {/* FLOATING LIVE 3D SIMULATION TELEMETRY HUD */}
