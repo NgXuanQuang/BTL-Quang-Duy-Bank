@@ -2662,16 +2662,16 @@ button:disabled {
   vertical-align: middle;
 }
 
-/* Driving Speedometer HUD */
+/* Driving Speedometer HUD (sleek bottom dock leaving full rear supercar unobstructed!) */
 .driving-hud-pill {
   position: fixed;
-  bottom: 62px;
+  bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(6, 16, 40, 0.94), rgba(14, 34, 74, 0.9));
   border: 1.5px solid var(--gold-400);

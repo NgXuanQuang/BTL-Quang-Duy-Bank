@@ -314,8 +314,8 @@ export default function FirstPersonHud({
         </div>
       )}
 
-      {/* Subtle PointerLock / Third Person Control Hint */}
-      {!pointerLocked && !showMobilePad && (
+      {/* Subtle PointerLock / Third Person Control Hint (hidden while driving so Driving HUD sits low and unobtrusive) */}
+      {!pointerLocked && !showMobilePad && !drivingVehicle && (
         <div className="fp-mouse-hint">
           {cameraMode === 'tp'
             ? 'Góc nhìn Thứ 3 (T3): Kéo chuột xoay 360° quanh nhân vật • Cuộn chuột phóng to/thu nhỏ • WASD bước • Shift chạy • V đổi T1/T3'

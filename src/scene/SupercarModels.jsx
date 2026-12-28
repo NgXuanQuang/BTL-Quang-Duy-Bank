@@ -278,19 +278,19 @@ export function ExoticSupercarMesh({
       <mesh geometry={chassisGeom} castShadow receiveShadow>
         <meshPhysicalMaterial
           color={color}
-          metalness={0.82}
-          roughness={0.12}
+          metalness={0.58}
+          roughness={0.16}
           clearcoat={1.0}
-          clearcoatRoughness={0.05}
+          clearcoatRoughness={0.04}
         />
       </mesh>
       <mesh geometry={fenderGeom} castShadow receiveShadow>
         <meshPhysicalMaterial
           color={color}
-          metalness={0.82}
-          roughness={0.13}
+          metalness={0.58}
+          roughness={0.17}
           clearcoat={1.0}
-          clearcoatRoughness={0.05}
+          clearcoatRoughness={0.04}
         />
       </mesh>
 
@@ -411,17 +411,17 @@ export function ExoticSupercarMesh({
         </group>
       ))}
 
-      {/* === 4. RAZOR-SHARP LASER Y-SHAPED LED HEADLIGHTS === */}
-      {[-0.74, 0.74].map((hx, i) => (
-        <group key={i} position={[hx, 0.56, 2.16]} rotation={[0.18, i === 0 ? -0.18 : 0.18, 0]}>
-          {/* Dark Carbon Headlamp Housing */}
+      {/* === 4. FLUSH RAZOR-SHARP LASER Y-SHAPED LED HEADLIGHTS === */}
+      {[-0.71, 0.71].map((hx, i) => (
+        <group key={i} position={[hx, 0.51, 2.09]} rotation={[0.28, i === 0 ? -0.22 : 0.22, 0]}>
+          {/* Flush Recessed Glossy Headlamp Lens */}
           <mesh>
-            <boxGeometry args={[0.48, 0.14, 0.34]} />
-            <meshStandardMaterial color="#050914" roughness={0.2} metalness={0.6} />
+            <boxGeometry args={[0.4, 0.075, 0.16]} />
+            <meshPhysicalMaterial color="#091529" roughness={0.08} metalness={0.5} clearcoat={1.0} />
           </mesh>
-          {/* Primary Sharp LED Blade */}
-          <mesh position={[0, 0.02, 0.16]}>
-            <boxGeometry args={[0.42, 0.055, 0.05]} />
+          {/* Primary Sharp Laser LED DRL Blade */}
+          <mesh position={[0, 0.015, 0.085]}>
+            <boxGeometry args={[0.37, 0.036, 0.025]} />
             <meshStandardMaterial
               ref={i === 0 ? headMatRef : undefined}
               color="#ffffff"
@@ -429,9 +429,9 @@ export function ExoticSupercarMesh({
               emissiveIntensity={headGlow}
             />
           </mesh>
-          {/* Signature Diagonal Y-DRL Accent */}
-          <mesh position={[i === 0 ? -0.14 : 0.14, 0.055, 0.14]} rotation={[0, 0, i === 0 ? 0.55 : -0.55]}>
-            <boxGeometry args={[0.18, 0.032, 0.04]} />
+          {/* Signature Angled Y-DRL Accent */}
+          <mesh position={[i === 0 ? -0.11 : 0.11, 0.038, 0.078]} rotation={[0, 0, i === 0 ? 0.52 : -0.52]}>
+            <boxGeometry args={[0.15, 0.026, 0.025]} />
             <meshStandardMaterial color="#ffffff" emissive="#fef08a" emissiveIntensity={headGlow} />
           </mesh>
         </group>

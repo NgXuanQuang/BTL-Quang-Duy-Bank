@@ -11,9 +11,9 @@ export const INITIAL_DRIVABLE_VEHICLES = [
     name: 'Siêu Xe VIP • DQ Aventador Hypercar Carbon',
     kind: 'vip',
     plate: '30A-999.99',
-    color: '#0b1220',
-    accent: '#d4af37',
-    rimColor: '#e5c158',
+    color: '#1b2c4a',
+    accent: '#f5c542',
+    rimColor: '#f0cc66',
     caliperColor: '#f59e0b',
     x: 13.5,
     z: 42.0,
@@ -321,18 +321,18 @@ function SingleDrivableVehicle({
             posRef.current.z + cosR * 18
           );
         } else {
-          // Smooth speed-responsive Third-Person Chase Cam
-          const chaseDist = (spec.kind === 'moto' ? 5.6 : 8.2) + speedRatio * 2.4;
-          const chaseH = (spec.kind === 'moto' ? 2.6 : 3.5) + speedRatio * 0.65;
+          // Smooth speed-responsive Third-Person Chase Cam (frames entire rear diffuser, exhausts & GT wing cleanly above HUD!)
+          const chaseDist = (spec.kind === 'moto' ? 5.8 : 8.9) + speedRatio * 2.5;
+          const chaseH = (spec.kind === 'moto' ? 2.45 : 3.15) + speedRatio * 0.55;
           const desiredCam = new THREE.Vector3(
             posRef.current.x - sinR * chaseDist,
             posRef.current.y + chaseH,
             posRef.current.z - cosR * chaseDist
           );
           const desiredLook = new THREE.Vector3(
-            posRef.current.x + sinR * 6.5,
-            posRef.current.y + 1.25,
-            posRef.current.z + cosR * 6.5
+            posRef.current.x + sinR * 5.2,
+            posRef.current.y + 0.92,
+            posRef.current.z + cosR * 5.2
           );
           smoothCamPos.current.lerp(desiredCam, Math.min(1, dt * 6.5));
           smoothLook.current.lerp(desiredLook, Math.min(1, dt * 9.0));
