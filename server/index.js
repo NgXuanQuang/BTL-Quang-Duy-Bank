@@ -3,16 +3,73 @@ import cors from 'cors';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { initDatabase, queryAll, queryOne, runSql, seedInitialData, saveDb } from './db.js';
+import { initDatabase, queryAll, queryOne, runSql, seedInitialData, saveDb, getDbInfo } from './db.js';
 import { FLOORS, ROOMS, CITY_LANDMARKS, BANK_SERVICES, VIP_FLEET, REPORT_TYPES } from '../shared/bankData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT || 3001);
+const HOST = process.env.HOST || '0.0.0.0';
+const NODE_ENV = process.env.NODE_ENV || 'development';
 
-app.use(cors());
+app.set('trust proxy', 1);
+
+// Strict CORS configuration driven by environment variables (CORS_ORIGINS / FRONTEND_URL)
+const configuredOrigins = [
+  ...(process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(',') : []),
+  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+  ...(process.env.RENDER_EXTERNAL_URL ? [process.env.RENDER_EXTERNAL_URL] : []),
+  ...(process.env.RAILWAY_PUBLIC_DOMAIN ? [`https://${process.env.RAILWAY_PUBLIC_DOMAIN}`] : []),
+]
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const defaultDevOrigins = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+  `http://localhost:${PORT}`,
+  `http://127.0.0.1:${PORT}`,
+];
+
+const allowedOrigins = new Set([...defaultDevOrigins, ...configuredOrigins]);
+
+function isOriginAllowed(origin, req) {
+  if (!origin) return true; // non-browser requests, health checks, curl
+  const normalized = origin.replace(/\/+$/, '');
+  // Always allow exact same-origin requests when serving frontend & API together
+  const hostHeader = req?.get?.('host');
+  if (hostHeader) {
+    const reqProto = req.protocol || 'https';
+    if (normalized === `${reqProto}://${hostHeader}` || normalized === `https://${hostHeader}`) {
+      return true;
+    }
+  }
+  if (allowedOrigins.has(normalized)) return true;
+  // Support wildcard patterns like https://*.vercel.app when explicitly configured
+  for (const entry of configuredOrigins) {
+    if (entry.includes('*')) {
+      const escaped = entry.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^.]+');
+      if (new RegExp(`^${escaped}$`, 'i').test(normalized)) return true;
+    }
+  }
+  return false;
+}
+
+app.use(
+  cors((req, callback) => {
+    const origin = req.header('Origin');
+    if (isOriginAllowed(origin, req)) {
+      return callback(null, { origin: true, credentials: false });
+    }
+    const err = new Error(`CORS blocked for origin: ${origin}`);
+    err.status = 403;
+    return callback(err);
+  })
+);
 app.use(express.json({ limit: '5mb' }));
 
 // Helper to map DB employee row to camelCase frontend object
@@ -49,10 +106,36 @@ function formatEmployee(row) {
   };
 }
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ ok: true, service: 'DUY QUANG BANK 3D API', timestamp: new Date().toISOString() });
-});
+// Health check endpoints (/health for cloud monitors and /api/health for frontend)
+function handleHealth(req, res) {
+  try {
+    const dbInfo = getDbInfo();
+    const empRow = queryOne('SELECT COUNT(*) as count FROM employees');
+    res.status(200).json({
+      ok: true,
+      service: 'DUY QUANG BANK 3D API',
+      env: NODE_ENV,
+      uptimeSec: Math.round(process.uptime()),
+      database: {
+        connected: dbInfo.ready,
+        employeesCount: empRow ? empRow.count : 0,
+        sizeBytes: dbInfo.sizeBytes,
+      },
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('Health check failed:', err);
+    res.status(503).json({
+      ok: false,
+      service: 'DUY QUANG BANK 3D API',
+      error: 'Database unavailable',
+      timestamp: new Date().toISOString(),
+    });
+  }
+}
+
+app.get('/health', handleHealth);
+app.get('/api/health', handleHealth);
 
 // Bootstrap endpoint for full initial state
 app.get('/api/bootstrap', (req, res) => {
@@ -899,20 +982,66 @@ app.post('/api/auto-mode/log', (req, res) => {
   }
 });
 
+// API 404 handler
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API endpoint không tồn tại' });
+});
+
 // Serve built production frontend if dist exists
 const distDir = path.join(__dirname, '..', 'dist');
 if (fs.existsSync(distDir)) {
-  app.use(express.static(distDir));
+  app.use(
+    express.static(distDir, {
+      maxAge: NODE_ENV === 'production' ? '7d' : 0,
+      setHeaders(res, filePath) {
+        if (filePath.endsWith('index.html')) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
   app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) return next();
+    if (req.path.startsWith('/api') || req.path === '/health') return next();
     res.sendFile(path.join(distDir, 'index.html'));
   });
 }
 
+// Global error handler (including CORS rejections & malformed JSON)
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || (err.type === 'entity.parse.failed' ? 400 : 500);
+  if (status >= 500) {
+    console.error('Unhandled server error:', err);
+  }
+  res.status(status).json({ error: err.message || 'Lỗi máy chủ nội bộ' });
+});
+
+let serverInstance = null;
+
+function gracefulShutdown(signal) {
+  console.log(`Received ${signal}. Flushing SQLite database and shutting down safely...`);
+  try {
+    saveDb();
+  } catch (err) {
+    console.error('Error saving DB during shutdown:', err);
+  }
+  if (serverInstance) {
+    serverInstance.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  } else {
+    process.exit(0);
+  }
+}
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+
 initDatabase()
   .then(() => {
-    app.listen(PORT, () => {
-      console.log(`DUY QUANG BANK 3D Backend running at http://localhost:${PORT}`);
+    const dbInfo = getDbInfo();
+    serverInstance = app.listen(PORT, HOST, () => {
+      console.log(`DUY QUANG BANK 3D Backend running at http://${HOST}:${PORT} (${NODE_ENV})`);
+      console.log(`SQLite storage: ${dbInfo.dbPath}`);
     });
   })
   .catch((err) => {

@@ -1,16 +1,28 @@
 import { localBackend } from './localBackend.js';
 
-const API_BASE = '/api';
+// Online Backend URL from Vite env (e.g. https://duy-quang-bank-api.onrender.com)
+// When omitted, requests use same-origin '/api' (Express full-stack or Vite dev proxy).
+const RAW_API_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_URL ? `${RAW_API_URL}/api` : '/api';
+const HAS_EXPLICIT_BACKEND = Boolean(RAW_API_URL);
 
-// Known static-only hosting domains (no Express server behind /api)
+// Known static-only hosting domains (no Express server behind same-origin /api)
 const IS_STATIC_HOST =
+  !HAS_EXPLICIT_BACKEND &&
   typeof window !== 'undefined' &&
   (/\.github\.io$/i.test(window.location.hostname) || window.location.protocol === 'file:');
 
 let useLocalMode = IS_STATIC_HOST;
 
+export function getApiMode() {
+  return {
+    apiBase: API_BASE,
+    mode: useLocalMode ? 'browser-local' : 'cloud-server',
+  };
+}
+
 async function request(path, options = {}, fallbackFn = null) {
-  if (useLocalMode && fallbackFn) {
+  if (useLocalMode && fallbackFn && !HAS_EXPLICIT_BACKEND) {
     return fallbackFn();
   }
 
@@ -21,8 +33,11 @@ async function request(path, options = {}, fallbackFn = null) {
     });
     const contentType = res.headers.get('content-type') || '';
 
-    // Static web hosts often return 404 or 200 HTML (index.html) for /api/*
-    if (!contentType.includes('application/json') || (path === '/bootstrap' && res.status === 404)) {
+    // Static web hosts without explicit VITE_API_URL often return 404 or HTML for /api/*
+    if (
+      !HAS_EXPLICIT_BACKEND &&
+      (!contentType.includes('application/json') || (path === '/bootstrap' && res.status === 404))
+    ) {
       if (fallbackFn) {
         useLocalMode = true;
         return fallbackFn();
@@ -43,8 +58,12 @@ async function request(path, options = {}, fallbackFn = null) {
 
     return await res.json();
   } catch (err) {
-    // Fall back cleanly to browser-persisted engine when Express backend is unavailable
-    if (fallbackFn && (err instanceof TypeError || /Failed to fetch|NetworkError/i.test(err.message))) {
+    // Only fall back to browser storage when no explicit remote backend URL was configured
+    if (
+      !HAS_EXPLICIT_BACKEND &&
+      fallbackFn &&
+      (err instanceof TypeError || /Failed to fetch|NetworkError/i.test(err.message))
+    ) {
       useLocalMode = true;
       return fallbackFn();
     }

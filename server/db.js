@@ -6,10 +6,24 @@ import { INITIAL_EMPLOYEES, ROOMS, VIP_FLEET } from '../shared/bankData.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_PATH = path.join(DATA_DIR, 'duyquangbank.sqlite');
+const DEFAULT_DATA_DIR = path.join(__dirname, '..', 'data');
+const DB_PATH = process.env.DB_PATH
+  ? path.resolve(process.env.DB_PATH)
+  : path.join(process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : DEFAULT_DATA_DIR, 'duyquangbank.sqlite');
+const DATA_DIR = path.dirname(DB_PATH);
 
 let dbInstance = null;
+
+export function getDbInfo() {
+  const exists = fs.existsSync(DB_PATH);
+  const sizeBytes = exists ? fs.statSync(DB_PATH).size : 0;
+  return {
+    ready: Boolean(dbInstance),
+    dbPath: DB_PATH,
+    dataDir: DATA_DIR,
+    sizeBytes,
+  };
+}
 
 export function saveDb() {
   if (!dbInstance) return;
@@ -17,7 +31,9 @@ export function saveDb() {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   const binary = dbInstance.export();
-  fs.writeFileSync(DB_PATH, Buffer.from(binary));
+  const tmpPath = `${DB_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, Buffer.from(binary));
+  fs.renameSync(tmpPath, DB_PATH);
 }
 
 export function queryAll(sql, params = []) {

@@ -4,6 +4,9 @@
   "description": "DUY QUANG BANK - AI Smart Banking City 3D (Dubai Style)",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "node server/index.js",
