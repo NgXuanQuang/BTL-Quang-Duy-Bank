@@ -21,13 +21,35 @@ export function getApiMode() {
   };
 }
 
+async function fetchWithColdStartRetry(url, fetchOpts, maxRetries = 2) {
+  let lastErr;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const res = await fetch(url, fetchOpts);
+      if ([502, 503, 504].includes(res.status) && attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 3500 * (attempt + 1)));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (HAS_EXPLICIT_BACKEND && attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 3500 * (attempt + 1)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 async function request(path, options = {}, fallbackFn = null) {
   if (useLocalMode && fallbackFn && !HAS_EXPLICIT_BACKEND) {
     return fallbackFn();
   }
 
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetchWithColdStartRetry(`${API_BASE}${path}`, {
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
       ...options,
     });
