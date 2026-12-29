@@ -805,6 +805,7 @@ export function EscQuickMenuModal({
   onSwitchMode,
   onOpenSimCenter,
   onOpenReceipts,
+  onOpenBirthdayEvent,
   onToggleVoice,
   onToggleSfx,
 }) {
@@ -825,6 +826,15 @@ export function EscQuickMenuModal({
         <div className="esc-btn-stack">
           <button className="btn-gold" onClick={onResume}>
             <PlayCircle size={16} /> Tiếp tục khám phá ({cameraMode === 'fp' ? 'First Person' : 'Third Person'})
+          </button>
+          <button
+            className="bday-btn crimson full"
+            onClick={() => {
+              onResume();
+              onOpenBirthdayEvent && onOpenBirthdayEvent();
+            }}
+          >
+            🎂 TỔ CHỨC SINH NHẬT THẦY LÊ TRUNG HIẾU (29/12/2026)
           </button>
           <button
             className="btn-primary"

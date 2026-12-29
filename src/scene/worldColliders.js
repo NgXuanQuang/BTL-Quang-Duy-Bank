@@ -314,9 +314,9 @@ export function resolvePlayerCollision(
     emergencyDoorOpen = true,
   } = {}
 ) {
-  // Clamp to full Open-World city bounds so player can walk freely to DQ Coffee, Dubai Mart, Parks & Bank!
-  let nx = Math.max(-128, Math.min(128, targetX));
-  let nz = Math.max(-78, Math.min(102, targetZ));
+  // Clamp to expanded 410m x 380m Dubai Open-World metropolis bounds!
+  let nx = Math.max(-205, Math.min(205, targetX));
+  let nz = Math.max(-175, Math.min(205, targetZ));
 
   // Build active colliders including closed sliding doors if closed
   const activeDynamic = [];

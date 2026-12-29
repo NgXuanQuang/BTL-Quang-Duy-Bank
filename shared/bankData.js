@@ -103,8 +103,8 @@ export const ROOM_MAP = {
 
 // Boardroom & Emergency seating coordinates aligned with expanded Phòng họp lớn (-21.2, -31) & Phòng họp khẩn cấp (-4.2, -31)
 export const BOARDROOM_SEATS = [
-  { x: -21.2, z: -34.2, rotY: 0, role: 'chair' },
-  { x: -21.2, z: -27.8, rotY: Math.PI, role: 'deputy' },
+  { x: -21.2, z: -34.6, rotY: 0, role: 'chair' },
+  { x: -21.2, z: -27.4, rotY: Math.PI, role: 'deputy' },
   { x: -24.3, z: -33.0, rotY: Math.PI / 2 },
   { x: -24.3, z: -31.6, rotY: Math.PI / 2 },
   { x: -24.3, z: -30.2, rotY: Math.PI / 2 },
@@ -113,21 +113,21 @@ export const BOARDROOM_SEATS = [
   { x: -18.1, z: -31.6, rotY: -Math.PI / 2 },
   { x: -18.1, z: -30.2, rotY: -Math.PI / 2 },
   { x: -18.1, z: -28.8, rotY: -Math.PI / 2 },
-  { x: -22.9, z: -34.0, rotY: 0.35 },
-  { x: -19.5, z: -34.0, rotY: -0.35 },
+  { x: -22.9, z: -34.55, rotY: 0.35 },
+  { x: -19.5, z: -34.55, rotY: -0.35 },
 ];
 
 export const EMERGENCY_SEATS = [
-  { x: -4.2, z: -34.0, rotY: 0, role: 'chair' },
-  { x: -4.2, z: -28.0, rotY: Math.PI, role: 'deputy' },
+  { x: -4.2, z: -34.4, rotY: 0, role: 'chair' },
+  { x: -4.2, z: -27.6, rotY: Math.PI, role: 'deputy' },
   { x: -7.2, z: -32.6, rotY: Math.PI / 2 },
   { x: -7.2, z: -31.0, rotY: Math.PI / 2 },
   { x: -7.2, z: -29.4, rotY: Math.PI / 2 },
   { x: -1.2, z: -32.6, rotY: -Math.PI / 2 },
   { x: -1.2, z: -31.0, rotY: -Math.PI / 2 },
   { x: -1.2, z: -29.4, rotY: -Math.PI / 2 },
-  { x: -5.8, z: -33.8, rotY: 0.3 },
-  { x: -2.6, z: -33.8, rotY: -0.3 },
+  { x: -5.8, z: -34.3, rotY: 0.3 },
+  { x: -2.6, z: -34.3, rotY: -0.3 },
 ];
 
 // 2 Fixed Executives + 30 Exact Named AI Staff (zero missing, zero duplicates)

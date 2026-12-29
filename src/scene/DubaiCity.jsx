@@ -109,12 +109,23 @@ function CityGreeneryAndLights({ isNight }) {
 
   const palmPositions = useMemo(() => {
     const pts = [];
-    for (let x = -126; x <= 126; x += 21) {
+    for (let x = -189; x <= 189; x += 21) {
       if (Math.abs(x) > 18) {
         pts.push([x, 0, 62.5]);
         pts.push([x, 0, 77.5]);
         pts.push([x, 0, -52.5]);
       }
+      // Outer Ring Boulevard Palm Avenues (Z = +137/+153 and Z = -127/-143)
+      if (Math.abs(x) > 22 && Math.abs(x) < 172 && x % 42 === 0) {
+        pts.push([x, 0, 137.5]);
+        pts.push([x, 0, 152.5]);
+        pts.push([x, 0, -127.5]);
+        pts.push([x, 0, -142.5]);
+      }
+    }
+    for (let z = -120; z <= 126; z += 36) {
+      pts.push([-137.5, 0, z]);
+      pts.push([137.5, 0, z]);
     }
     const parkOffsets = [
       [-112, 78], [-106, 94], [-96, 102], [-80, 102], [-74, 90],
@@ -1120,6 +1131,304 @@ function OpenWorldUrbanDistrict({ isNight, isRain }) {
   );
 }
 
+// ============================================================================
+// EXPANDED DUBAI METROPOLIS: Burj DQ Spire, Twin Financial Towers, Dubai Marina
+// Canal + Luxury Yachts, Dubai Opera Dome & Animated LED Gateway Arches!
+// ============================================================================
+function ExpandedDubaiMetropolis({ isNight }) {
+  const skybridgeLedRef = useRef();
+  const spireRingRef = useRef();
+  const gatewayLedRef = useRef();
+  const winTex = useMemo(() => createBuildingWindowTexture('#0ea5e9', '#fde68a'), []);
+  const goldWinTex = useMemo(() => createBuildingWindowTexture('#d4af37', '#38bdf8'), []);
+  const operaSignTex = useMemo(
+    () =>
+      createSignTexture('DUBAI OPERA & ART DOME', 'DQ CULTURAL WATERFRONT', {
+        bg: '#081734',
+        border: '#f5d061',
+        mainColor: '#fef3c7',
+        subColor: '#7dd3fc',
+        fontSize: 44,
+        subFontSize: 22,
+      }),
+    []
+  );
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (skybridgeLedRef.current) {
+      skybridgeLedRef.current.emissive.setHSL(0.55 + Math.sin(t * 0.7) * 0.08, 0.92, 0.55);
+      skybridgeLedRef.current.emissiveIntensity = isNight ? 2.4 : 0.85;
+    }
+    if (spireRingRef.current) {
+      spireRingRef.current.emissive.setHSL(0.12 + Math.sin(t * 0.9) * 0.04, 0.95, 0.55);
+      spireRingRef.current.emissiveIntensity = isNight ? 2.8 : 0.95;
+    }
+    if (gatewayLedRef.current) {
+      gatewayLedRef.current.emissive.setHSL((0.52 + Math.sin(t * 0.55) * 0.18 + 1) % 1, 0.9, 0.55);
+      gatewayLedRef.current.emissiveIntensity = isNight ? 2.3 : 0.75;
+    }
+  });
+
+  return (
+    <group>
+      {/* 1. BURJ DQ MEGATALL ICONIC SPIRE (145m Tall Tiered Dubai Landmark at [182, 0, -152]) */}
+      <group position={[182, 0, -152]}>
+        <mesh position={[0, 4, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[20, 23, 8, 8]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.25} metalness={0.22} />
+        </mesh>
+        {[
+          { y: 24, h: 34, r: 14.5 },
+          { y: 54, h: 30, r: 11.2 },
+          { y: 80, h: 26, r: 8.2 },
+          { y: 103, h: 22, r: 5.4 },
+          { y: 122, h: 18, r: 3.0 },
+        ].map((tier, idx) => (
+          <group key={idx} position={[0, tier.y, 0]}>
+            <mesh castShadow>
+              <cylinderGeometry args={[tier.r * 0.92, tier.r, tier.h, 8]} />
+              <meshPhysicalMaterial
+                map={idx % 2 === 0 ? winTex : goldWinTex}
+                metalness={0.82}
+                roughness={0.14}
+                clearcoat={0.9}
+                emissive={isNight ? '#1e3a5f' : '#0b1830'}
+                emissiveIntensity={isNight ? 0.55 : 0.08}
+              />
+            </mesh>
+            <mesh position={[0, tier.h / 2 - 0.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[tier.r * 0.96, 0.35, 10, 32]} />
+              <meshStandardMaterial
+                ref={idx === 2 ? spireRingRef : undefined}
+                color="#f5d061"
+                emissive="#f59e0b"
+                emissiveIntensity={isNight ? 2.4 : 0.7}
+              />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 140, 0]}>
+          <cylinderGeometry args={[0.18, 1.4, 22, 10]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.15} />
+        </mesh>
+        <mesh position={[0, 151.5, 0]}>
+          <sphereGeometry args={[0.7, 10, 10]} />
+          <meshStandardMaterial color="#ef4444" emissive="#ef4444" emissiveIntensity={3.2} />
+        </mesh>
+      </group>
+
+      {/* 2. DQ FINANCIAL DISTRICT TWIN TOWERS + ILLUMINATED SKYBRIDGE ([176, 0, 22] & [176, 0, -24]) */}
+      <group position={[176, 0, -1]}>
+        {[-23, 23].map((tz, ti) => (
+          <group key={ti} position={[0, 0, tz]}>
+            <mesh position={[0, 36, 0]} castShadow receiveShadow>
+              <boxGeometry args={[22, 72, 22]} />
+              <meshPhysicalMaterial
+                map={ti === 0 ? winTex : goldWinTex}
+                metalness={0.8}
+                roughness={0.16}
+                clearcoat={0.85}
+                emissive={isNight ? '#0e294b' : '#091529'}
+                emissiveIntensity={isNight ? 0.55 : 0.08}
+              />
+            </mesh>
+            {[
+              [-11.2, -11.2], [11.2, -11.2], [-11.2, 11.2], [11.2, 11.2],
+            ].map(([lx, lz], li) => (
+              <mesh key={li} position={[lx, 36, lz]}>
+                <boxGeometry args={[0.45, 72, 0.45]} />
+                <meshStandardMaterial
+                  color={ti === 0 ? '#38bdf8' : '#f5d061'}
+                  emissive={ti === 0 ? '#0ea5e9' : '#f59e0b'}
+                  emissiveIntensity={isNight ? 2.2 : 0.6}
+                />
+              </mesh>
+            ))}
+            <mesh position={[0, 73.6, 0]}>
+              <boxGeometry args={[23.2, 2.8, 23.2]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.22} metalness={0.35} />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 44, 0]} castShadow>
+          <boxGeometry args={[10, 5.2, 25]} />
+          <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.58} metalness={0.75} roughness={0.08} />
+        </mesh>
+        <mesh position={[-5.2, 41.4, 0]}>
+          <boxGeometry args={[0.45, 0.5, 25.4]} />
+          <meshStandardMaterial ref={skybridgeLedRef} color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={2.0} />
+        </mesh>
+        <mesh position={[5.2, 41.4, 0]}>
+          <boxGeometry args={[0.45, 0.5, 25.4]} />
+          <meshStandardMaterial color="#f5d061" emissive="#f59e0b" emissiveIntensity={isNight ? 2.2 : 0.65} />
+        </mesh>
+      </group>
+
+      {/* 3. DUBAI MARINA WATERFRONT CANAL, ARCHED LED BRIDGE & 3 LUXURY WHITE YACHTS ([-156, 0, 152]) */}
+      <group position={[-156, 0, 152]}>
+        <mesh position={[0, 0.16, 0]} receiveShadow>
+          <boxGeometry args={[92, 0.32, 46]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.42} />
+        </mesh>
+        <mesh position={[0, 0.34, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[82, 36]} />
+          <meshPhysicalMaterial
+            color="#0284c7"
+            emissive="#0369a1"
+            emissiveIntensity={isNight ? 0.95 : 0.25}
+            roughness={0.08}
+            metalness={0.4}
+            clearcoat={1.0}
+          />
+        </mesh>
+        {[-18.2, 18.2].map((mz, mi) => (
+          <mesh key={mi} position={[0, 0.38, mz]}>
+            <boxGeometry args={[82.4, 0.12, 0.22]} />
+            <meshStandardMaterial color="#38bdf8" emissive="#22d3ee" emissiveIntensity={isNight ? 2.4 : 0.7} />
+          </mesh>
+        ))}
+        <group position={[0, 0.4, 0]}>
+          <mesh position={[0, 4.2, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[18.5, 0.55, 10, 32, Math.PI]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.22} metalness={0.35} />
+          </mesh>
+          <mesh position={[0, 4.2, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <torusGeometry args={[19.1, 0.18, 8, 32, Math.PI]} />
+            <meshStandardMaterial color="#f5d061" emissive="#fbbf24" emissiveIntensity={isNight ? 2.4 : 0.8} />
+          </mesh>
+          <mesh position={[0, 2.6, 0]} castShadow>
+            <boxGeometry args={[4.4, 0.35, 39]} />
+            <meshStandardMaterial color="#f1f5f9" roughness={0.35} />
+          </mesh>
+        </group>
+        {[-26, -14, 24].map((yx, yi) => (
+          <group key={yi} position={[yx, 0.52, yi === 2 ? -6 : 6]} rotation={[0, yi === 2 ? 0.2 : -0.15, 0]}>
+            <mesh position={[0, 0.5, 0]} castShadow>
+              <boxGeometry args={[4.2, 1.0, 12.6]} />
+              <meshPhysicalMaterial color="#ffffff" roughness={0.14} metalness={0.22} clearcoat={1.0} />
+            </mesh>
+            <mesh position={[0, 0.52, 7.2]} rotation={[Math.PI / 2, 0, 0]}>
+              <coneGeometry args={[2.1, 2.8, 4]} />
+              <meshPhysicalMaterial color="#ffffff" roughness={0.14} clearcoat={1.0} />
+            </mesh>
+            <mesh position={[0, 1.48, -0.8]} castShadow>
+              <boxGeometry args={[3.2, 1.1, 6.8]} />
+              <meshPhysicalMaterial color="#0b1830" metalness={0.88} roughness={0.08} clearcoat={1.0} />
+            </mesh>
+            <mesh position={[0, 0.95, 0]}>
+              <boxGeometry args={[4.3, 0.12, 12.4]} />
+              <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.16} />
+            </mesh>
+            <mesh position={[0, 0.08, 0]}>
+              <boxGeometry args={[4.4, 0.08, 12.2]} />
+              <meshStandardMaterial color="#22d3ee" emissive="#06b6d4" emissiveIntensity={isNight ? 2.2 : 0.4} />
+            </mesh>
+          </group>
+        ))}
+      </group>
+
+      {/* 4. DUBAI OPERA & CULTURAL DOME PAVILION ([158, 0, 148]) */}
+      <group position={[158, 0, 148]}>
+        <mesh position={[0, 0.3, 0]} receiveShadow>
+          <cylinderGeometry args={[28, 30, 0.6, 36]} />
+          <meshStandardMaterial color="#f1f5f9" roughness={0.32} />
+        </mesh>
+        <mesh position={[0, 0.64, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[21, 26.5, 36]} />
+          <meshStandardMaterial color="#0ea5e9" emissive="#0284c7" emissiveIntensity={isNight ? 1.4 : 0.35} roughness={0.1} />
+        </mesh>
+        <mesh position={[0, 1.2, 0]} castShadow scale={[1.1, 0.72, 1.0]}>
+          <sphereGeometry args={[19, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.54]} />
+          <meshPhysicalMaterial color="#f8fafc" metalness={0.35} roughness={0.2} clearcoat={0.95} />
+        </mesh>
+        {[0, Math.PI / 3, (2 * Math.PI) / 3].map((ang, ai) => (
+          <mesh key={ai} position={[0, 1.3, 0]} rotation={[0, ang, 0]} scale={[1.12, 0.74, 1.0]}>
+            <torusGeometry args={[19.1, 0.32, 8, 32, Math.PI]} />
+            <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.16} emissive="#f59e0b" emissiveIntensity={isNight ? 1.8 : 0.45} />
+          </mesh>
+        ))}
+        <mesh position={[0, 5.2, -22.5]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[14, 3.2]} />
+          <meshBasicMaterial map={operaSignTex} />
+        </mesh>
+      </group>
+
+      {/* 5. ILLUMINATED DUBAI BOULEVARD LED GATEWAY ARCHES spanning main avenues! */}
+      {[
+        { pos: [0, 0, 70], rotY: Math.PI / 2, span: 15.5 },
+        { pos: [-62, 0, 42], rotY: 0, span: 14.5 },
+        { pos: [62, 0, 42], rotY: 0, span: 14.5 },
+        { pos: [0, 0, 145], rotY: Math.PI / 2, span: 15.5 },
+      ].map((arch, idx) => (
+        <group key={idx} position={arch.pos} rotation={[0, arch.rotY, 0]}>
+          {[-arch.span / 2, arch.span / 2].map((ax, ai) => (
+            <mesh key={ai} position={[ax, 5.2, 0]} castShadow>
+              <boxGeometry args={[0.9, 10.4, 1.1]} />
+              <meshStandardMaterial color="#f8fafc" metalness={0.35} roughness={0.22} />
+            </mesh>
+          ))}
+          <mesh position={[0, 10.4, 0]} castShadow>
+            <boxGeometry args={[arch.span + 1.2, 0.9, 1.2]} />
+            <meshStandardMaterial color="#0b1830" metalness={0.75} roughness={0.22} />
+          </mesh>
+          <mesh position={[0, 9.85, 0]}>
+            <boxGeometry args={[arch.span + 0.6, 0.24, 1.32]} />
+            <meshStandardMaterial
+              ref={idx === 0 ? gatewayLedRef : undefined}
+              color="#38bdf8"
+              emissive="#38bdf8"
+              emissiveIntensity={isNight ? 2.4 : 0.75}
+            />
+          </mesh>
+          <mesh position={[0, 10.95, 0]}>
+            <boxGeometry args={[arch.span + 1.0, 0.16, 1.28]} />
+            <meshStandardMaterial color="#f5d061" emissive="#fbbf24" emissiveIntensity={isNight ? 2.2 : 0.6} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* 6. EXPANDED OUTER RING SKYLINE TOWERS (360-degree Dubai Metropolis Horizon!) */}
+      {[
+        { pos: [-176, 0, -25], w: 22, d: 22, h: 66, col: '#0ea5e9', led: '#38bdf8' },
+        { pos: [-176, 0, -78], w: 24, d: 20, h: 82, col: '#d4af37', led: '#f5d061' },
+        { pos: [-174, 0, -145], w: 26, d: 24, h: 94, col: '#6366f1', led: '#38bdf8' },
+        { pos: [-92, 0, -168], w: 24, d: 20, h: 74, col: '#14b8a6', led: '#2dd4bf' },
+        { pos: [0, 0, -172], w: 30, d: 22, h: 88, col: '#d4af37', led: '#f5d061' },
+        { pos: [92, 0, -168], w: 24, d: 20, h: 78, col: '#38bdf8', led: '#38bdf8' },
+        { pos: [0, 0, 180], w: 32, d: 22, h: 64, col: '#0284c7', led: '#f5d061' },
+        { pos: [88, 0, 178], w: 22, d: 20, h: 58, col: '#f59e0b', led: '#fbbf24' },
+        { pos: [-84, 0, 178], w: 22, d: 20, h: 62, col: '#0ea5e9', led: '#22d3ee' },
+      ].map((b, idx) => (
+        <group key={idx} position={b.pos}>
+          <mesh position={[0, b.h / 2, 0]} castShadow receiveShadow>
+            <boxGeometry args={[b.w, b.h, b.d]} />
+            <meshPhysicalMaterial
+              map={idx % 2 === 0 ? winTex : goldWinTex}
+              metalness={0.78}
+              roughness={0.18}
+              emissive={isNight ? '#0e2444' : '#081326'}
+              emissiveIntensity={isNight ? 0.5 : 0.08}
+            />
+          </mesh>
+          <mesh position={[0, b.h + 5, 0]}>
+            <boxGeometry args={[b.w * 0.68, 10, b.d * 0.68]} />
+            <meshPhysicalMaterial map={goldWinTex} metalness={0.82} roughness={0.15} />
+          </mesh>
+          <mesh position={[0, b.h + 0.3, 0]}>
+            <boxGeometry args={[b.w + 0.6, 0.55, b.d + 0.6]} />
+            <meshStandardMaterial color={b.led} emissive={b.led} emissiveIntensity={isNight ? 2.2 : 0.55} />
+          </mesh>
+          <mesh position={[0, b.h + 10.3, 0]}>
+            <boxGeometry args={[b.w * 0.72, 0.45, b.d * 0.72]} />
+            <meshStandardMaterial color={b.col} emissive={b.col} emissiveIntensity={isNight ? 2.4 : 0.6} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export default function DubaiCity({ timeOfDay, weather = 'sunny', onSelectLandmark, onSelectBuilding }) {
   const isNight = timeOfDay === 'night' || timeOfDay === 'evening';
   const isRain = weather === 'rain';
@@ -1127,21 +1436,21 @@ export default function DubaiCity({ timeOfDay, weather = 'sunny', onSelectLandma
   const roadTexEW = useMemo(() => {
     const t = createRoadTexture().clone();
     t.needsUpdate = true;
-    t.repeat.set(1, 26);
+    t.repeat.set(1, 34);
     return t;
   }, []);
   const roadTexNS = useMemo(() => {
     const t = createRoadTexture().clone();
     t.needsUpdate = true;
-    t.repeat.set(1, 22);
+    t.repeat.set(1, 30);
     return t;
   }, []);
 
   return (
     <group>
-      {/* Modern landscaped urban ground instead of flat sand */}
+      {/* Massive 720m x 720m Landscaped Dubai Metropolis Ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]} receiveShadow>
-        <planeGeometry args={[480, 480]} />
+        <planeGeometry args={[720, 720]} />
         <meshStandardMaterial color={isNight ? '#0a1220' : '#cfd7df'} roughness={isRain ? 0.28 : 0.92} />
       </mesh>
 
@@ -1179,25 +1488,44 @@ export default function DubaiCity({ timeOfDay, weather = 'sunny', onSelectLandma
         <meshStandardMaterial color="#273244" roughness={isRain ? 0.18 : 0.75} metalness={isRain ? 0.25 : 0.05} />
       </mesh>
 
-      {/* Grand Multi-Lane Boulevards */}
+      {/* Inner Grand Multi-Lane Boulevards (extended across the full 420m road network!) */}
       <mesh position={[0, 0.06, 70]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
-        <planeGeometry args={[12, 300]} />
+        <planeGeometry args={[12, 420]} />
         <meshStandardMaterial map={roadTexEW} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
       <mesh position={[0, 0.06, -60]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
-        <planeGeometry args={[12, 300]} />
+        <planeGeometry args={[12, 420]} />
         <meshStandardMaterial map={roadTexEW} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
       <mesh position={[-62, 0.07, 6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[11, 260]} />
+        <planeGeometry args={[11, 360]} />
         <meshStandardMaterial map={roadTexNS} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
       <mesh position={[62, 0.07, 6]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[11, 260]} />
+        <planeGeometry args={[11, 360]} />
+        <meshStandardMaterial map={roadTexNS} roughness={isRain ? 0.2 : 0.85} />
+      </mesh>
+
+      {/* Outer Ring Grand Highway Boulevards (Z = +145, Z = -135, X = -145, X = +145) */}
+      <mesh position={[0, 0.055, 145]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
+        <planeGeometry args={[12, 440]} />
+        <meshStandardMaterial map={roadTexEW} roughness={isRain ? 0.2 : 0.85} />
+      </mesh>
+      <mesh position={[0, 0.055, -135]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow>
+        <planeGeometry args={[12, 440]} />
+        <meshStandardMaterial map={roadTexEW} roughness={isRain ? 0.2 : 0.85} />
+      </mesh>
+      <mesh position={[-145, 0.065, 5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[12, 360]} />
+        <meshStandardMaterial map={roadTexNS} roughness={isRain ? 0.2 : 0.85} />
+      </mesh>
+      <mesh position={[145, 0.065, 5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[12, 360]} />
         <meshStandardMaterial map={roadTexNS} roughness={isRain ? 0.2 : 0.85} />
       </mesh>
 
       <OpenWorldUrbanDistrict isNight={isNight} isRain={isRain} />
+      <ExpandedDubaiMetropolis isNight={isNight} />
       <CentralFountain isNight={isNight} />
       <BurjRoyalHotel isNight={isNight} onSelectLandmark={onSelectLandmark} />
       <DubaiGrandMall isNight={isNight} onSelectLandmark={onSelectLandmark} />

@@ -281,4 +281,13 @@ export const api = {
       { method: 'POST', body: JSON.stringify(payload) },
       () => localBackend.logAutoMode(payload)
     ),
+
+  getBirthdayEvents: () =>
+    request('/birthday-events', {}, () => localBackend.getBirthdayEvents()),
+  saveBirthdayEvent: (payload) =>
+    request(
+      '/birthday-events',
+      { method: 'POST', body: JSON.stringify(payload) },
+      () => localBackend.saveBirthdayEvent(payload)
+    ),
 };

@@ -241,10 +241,20 @@ function SwivelChair({ position = [0, 0, 0], rotY = 0, leatherColor = '#1c2434',
   const backH = isExecutive ? 0.78 : 0.62;
   return (
     <group position={position} rotation={[0, rotY, 0]}>
+      {/* Realistic Ergonomic 5-Caster Star Base */}
       <mesh position={[0, 0.06, 0]}>
-        <cylinderGeometry args={[0.3, 0.34, 0.05, 5]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.85} roughness={0.22} />
+        <cylinderGeometry args={[0.3, 0.34, 0.045, 5]} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.2} />
       </mesh>
+      {[0, 1, 2, 3, 4].map((ci) => {
+        const ang = (ci * Math.PI * 2) / 5;
+        return (
+          <mesh key={ci} position={[Math.cos(ang) * 0.28, 0.025, Math.sin(ang) * 0.28]}>
+            <sphereGeometry args={[0.026, 6, 6]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.55} />
+          </mesh>
+        );
+      })}
       <mesh position={[0, 0.25, 0]}>
         <cylinderGeometry args={[0.045, 0.05, 0.36, 10]} />
         <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.25} />
@@ -392,6 +402,21 @@ function RealisticOfficeDesk({
       <mesh position={[0, 1.14, 0.095]} rotation={[0, Math.PI, 0]}>
         <planeGeometry args={[isExecutive ? 1.16 : 0.84, 0.42]} />
         <meshStandardMaterial map={screenTex} emissiveMap={screenTex} emissive="#ffffff" emissiveIntensity={0.48} />
+      </mesh>
+      {/* Secondary Angled Banking Analytics Monitor & Executive IP Desk Phone */}
+      <group position={[deskW * 0.31, 1.09, 0.08]} rotation={[0, -0.35, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[0.58, 0.34, 0.035]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.25} metalness={0.5} />
+        </mesh>
+        <mesh position={[0, 0, -0.02]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[0.52, 0.29]} />
+          <meshStandardMaterial map={screenTex} emissiveMap={screenTex} emissive="#7dd3fc" emissiveIntensity={0.42} />
+        </mesh>
+      </group>
+      <mesh position={[-deskW * 0.28, 0.84, -0.18]} rotation={[0, 0.28, 0]}>
+        <boxGeometry args={[0.18, 0.055, 0.16]} />
+        <meshStandardMaterial color="#111827" roughness={0.35} metalness={0.4} />
       </mesh>
       {/* Banker's Brass Lamp */}
       <group position={[-deskW * 0.36, 0.81, 0.15]}>
@@ -907,7 +932,7 @@ function BankRoom({
 
           {room.type === 'tellers' && (
             <group>
-              {/* Long 5-Station Banking Teller Counter with Glass Dividers */}
+              {/* Long 5-Station Banking Teller Counter with Glass Dividers & Glowing LED Under-Kick Strip */}
               <mesh position={[0, 0.58, -0.4]} castShadow receiveShadow>
                 <boxGeometry args={[24.0, 1.12, 1.4]} />
                 <meshStandardMaterial color="#f5f1e8" roughness={0.22} metalness={0.1} />
@@ -916,6 +941,25 @@ function BankRoom({
                 <boxGeometry args={[23.4, 0.88, 0.06]} />
                 <meshStandardMaterial color="#422615" roughness={0.4} />
               </mesh>
+              <mesh position={[0, 0.12, 0.38]}>
+                <boxGeometry args={[23.4, 0.065, 0.05]} />
+                <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={isNight ? 2.2 : 0.95} />
+              </mesh>
+              {/* Overhead Illuminated Live Queue Status LED Board above Quầy Giao Dịch */}
+              <group position={[0, 2.72, 0.32]}>
+                <mesh>
+                  <boxGeometry args={[8.8, 0.62, 0.14]} />
+                  <meshStandardMaterial color="#081734" metalness={0.78} roughness={0.2} />
+                </mesh>
+                <mesh position={[0, 0, 0.08]}>
+                  <planeGeometry args={[8.4, 0.48]} />
+                  <meshStandardMaterial map={boardScreenTex} emissiveMap={boardScreenTex} emissive="#7dd3fc" emissiveIntensity={0.85} />
+                </mesh>
+                <mesh position={[0, -0.34, 0]}>
+                  <boxGeometry args={[8.85, 0.05, 0.16]} />
+                  <meshStandardMaterial color="#f5d061" emissive="#fbbf24" emissiveIntensity={isNight ? 2.0 : 0.75} />
+                </mesh>
+              </group>
               <mesh position={[0, 1.48, 0.28]}>
                 <boxGeometry args={[23.6, 0.72, 0.06]} />
                 <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.32} roughness={0.05} metalness={0.2} />
@@ -1250,33 +1294,147 @@ function BankRoom({
   );
 }
 
-// Architectural Corridor Wayfinding Signposts & Subtle Warm Cove LEDs
+// Architectural Corridor Wayfinding Signposts, Illuminated Process Walkways & Dynamic Flowing Floor LEDs!
 function ArchitecturalBankDeco({ isNight }) {
   const wayfindingTex = useMemo(() => createWayfindingTexture(), []);
+  const ledRunnerRef = useRef();
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const colObj = useMemo(() => new THREE.Color(), []);
+
+  // Exact Glowing Marble Process Walkway Path Nodes (Entrance -> Reception -> Kiosk -> Waiting -> Left Portal -> Tellers -> Right Portal -> Exit + Corridors!)
+  const ledNodes = useMemo(() => {
+    const pts = [];
+    const addLine = (x1, z1, x2, z2, count, lane = 'gold') => {
+      for (let i = 0; i < count; i++) {
+        const u = i / Math.max(1, count - 1);
+        pts.push({
+          x: x1 + (x2 - x1) * u,
+          z: z1 + (z2 - z1) * u,
+          lane,
+          idx: pts.length,
+        });
+      }
+    };
+    // 1. Main Entrance -> Reception Lobby
+    addLine(0, 35.6, 0, 30.2, 6, 'gold');
+    // 2. Reception -> Queue Kiosk -> Waiting Lounge
+    addLine(-1.5, 30.0, -17.5, 30.0, 10, 'cyan');
+    // 3. Left Grand Portal Walkway straight into Corridor 1 -> Teller Counter 01!
+    addLine(-8.0, 29.2, -8.0, 19.8, 7, 'gold');
+    addLine(-7.4, 19.8, 0.0, 19.8, 6, 'gold');
+    addLine(0.0, 19.4, 0.0, 15.8, 4, 'gold');
+    // 4. Right Grand Portal Return & Advisory Walkway (Tellers -> Right Portal -> Main Exit)
+    addLine(1.0, 19.8, 10.8, 19.8, 7, 'cyan');
+    addLine(10.8, 20.2, 10.8, 31.2, 7, 'cyan');
+    addLine(10.2, 31.6, 0.6, 34.4, 6, 'cyan');
+    // 5. North-South Executive & Operations Walkways past Tellers -> Central Fountain
+    addLine(-14.0, 18.8, -14.0, 5.2, 8, 'gold');
+    addLine(14.0, 18.8, 14.0, 5.2, 8, 'gold');
+    return pts;
+  }, []);
+
+  useFrame(({ clock }) => {
+    if (!ledRunnerRef.current) return;
+    const t = clock.getElapsedTime();
+    for (let i = 0; i < ledNodes.length; i++) {
+      const n = ledNodes[i];
+      const wave = 0.55 + 0.45 * Math.sin(t * 4.2 - i * 0.45);
+      dummy.position.set(n.x, BASE_Y + 0.048, n.z);
+      dummy.scale.set(0.24 + wave * 0.08, 0.025, 0.24 + wave * 0.08);
+      dummy.rotation.set(0, Math.PI / 4, 0);
+      dummy.updateMatrix();
+      ledRunnerRef.current.setMatrixAt(i, dummy.matrix);
+      if (n.lane === 'gold') {
+        colObj.setHSL(0.12, 0.95, isNight ? 0.56 + wave * 0.22 : 0.48 + wave * 0.2);
+      } else {
+        colObj.setHSL(0.54, 0.95, isNight ? 0.55 + wave * 0.25 : 0.48 + wave * 0.2);
+      }
+      ledRunnerRef.current.setColorAt(i, colObj);
+    }
+    ledRunnerRef.current.instanceMatrix.needsUpdate = true;
+    if (ledRunnerRef.current.instanceColor) ledRunnerRef.current.instanceColor.needsUpdate = true;
+  });
+
   return (
     <group>
+      {/* Animated Flowing Gold & Cyan Process-Guide Floor LEDs (guiding every customer step clearly!) */}
+      <instancedMesh ref={ledRunnerRef} args={[null, null, ledNodes.length]}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial color="#ffffff" />
+      </instancedMesh>
+
+      {/* Luxury Royal-Navy & Gold-Bordered Welcome Runner Carpet from Main Entrance into Sảnh Lễ Tân */}
+      <mesh position={[0, BASE_Y + 0.032, 33.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[4.4, 6.2]} />
+        <meshStandardMaterial color="#0c2044" roughness={0.78} />
+      </mesh>
+      {[-2.25, 2.25].map((cx, ci) => (
+        <mesh key={ci} position={[cx, BASE_Y + 0.036, 33.4]}>
+          <boxGeometry args={[0.1, 0.02, 6.25]} />
+          <meshStandardMaterial color="#f5d061" emissive="#fbbf24" emissiveIntensity={isNight ? 1.8 : 0.65} />
+        </mesh>
+      ))}
+
+      {/* Sculpted Smart Biometric Welcome Archway Gate inside Main Entrance (Z = 33.5) */}
+      <group position={[0, BASE_Y, 33.5]}>
+        {[-2.4, 2.4].map((ax, ai) => (
+          <group key={ai} position={[ax, 0, 0]}>
+            <mesh position={[0, 1.35, 0]} castShadow>
+              <boxGeometry args={[0.24, 2.7, 0.36]} />
+              <meshStandardMaterial color="#0b1830" metalness={0.82} roughness={0.2} />
+            </mesh>
+            <mesh position={[ai === 0 ? 0.13 : -0.13, 1.35, 0]}>
+              <boxGeometry args={[0.04, 2.45, 0.12]} />
+              <meshStandardMaterial color="#22d3ee" emissive="#06b6d4" emissiveIntensity={isNight ? 2.4 : 1.0} />
+            </mesh>
+          </group>
+        ))}
+        <mesh position={[0, 2.76, 0]}>
+          <boxGeometry args={[5.1, 0.18, 0.42]} />
+          <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.16} emissive="#f59e0b" emissiveIntensity={isNight ? 1.6 : 0.45} />
+        </mesh>
+      </group>
+
+      {/* Suspended Illuminated Golden Halo Chandeliers crowning Corridor 1 & Central Concourse! */}
+      {[-16, 0, 16].map((hx, hi) => (
+        <ModernRingChandelier key={hi} position={[hx, BASE_Y + 3.65, 19.8]} radius={1.6} isNight={isNight} />
+      ))}
+      {[-24, 0, 24].map((hx, hi) => (
+        <ModernRingChandelier key={`c2-${hi}`} position={[hx, BASE_Y + 3.7, 4.7]} radius={hi === 1 ? 2.8 : 1.6} isNight={isNight} />
+      ))}
+
       {/* Recessed Warm Champagne LED Strip under Marble Plinth */}
       <mesh position={[0, 0.18, 37.6]}>
         <boxGeometry args={[95.6, 0.08, 0.14]} />
-        <meshStandardMaterial color="#fde68a" emissive="#f5b942" emissiveIntensity={isNight ? 1.2 : 0.35} />
+        <meshStandardMaterial color="#fde68a" emissive="#f5b942" emissiveIntensity={isNight ? 1.8 : 0.55} />
       </mesh>
       <mesh position={[0, 0.18, -39.6]}>
         <boxGeometry args={[95.6, 0.08, 0.14]} />
-        <meshStandardMaterial color="#fde68a" emissive="#f5b942" emissiveIntensity={isNight ? 1.0 : 0.3} />
+        <meshStandardMaterial color="#fde68a" emissive="#f5b942" emissiveIntensity={isNight ? 1.5 : 0.45} />
       </mesh>
 
-      {/* Inlaid Brushed Brass Corridor Divider Strips */}
+      {/* Continuous Illuminated Dual Gold + Cyan LED Inlaid Corridor Strips across all 4 Hallways */}
       {[19.8, 4.7, -9.8, -23.6].map((z, idx) => (
-        <mesh key={idx} position={[0, BASE_Y + 0.035, z]}>
-          <boxGeometry args={[89.5, 0.025, 0.16]} />
-          <meshStandardMaterial
-            color="#c9a23f"
-            metalness={0.88}
-            roughness={0.22}
-            emissive="#f5d061"
-            emissiveIntensity={isNight ? 0.45 : 0.1}
-          />
-        </mesh>
+        <group key={idx} position={[0, BASE_Y + 0.035, z]}>
+          <mesh>
+            <boxGeometry args={[89.5, 0.025, 0.18]} />
+            <meshStandardMaterial
+              color="#c9a23f"
+              metalness={0.88}
+              roughness={0.22}
+              emissive="#f5d061"
+              emissiveIntensity={isNight ? 1.25 : 0.35}
+            />
+          </mesh>
+          <mesh position={[0, 0.008, 0.85]}>
+            <boxGeometry args={[86.0, 0.015, 0.06]} />
+            <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={isNight ? 1.8 : 0.55} />
+          </mesh>
+          <mesh position={[0, 0.008, -0.85]}>
+            <boxGeometry args={[86.0, 0.015, 0.06]} />
+            <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={isNight ? 1.8 : 0.55} />
+          </mesh>
+        </group>
       ))}
 
       {/* Corridor Directional Wayfinding Totems (Biển chỉ dẫn hành lang - placed clear of all walkways!) */}

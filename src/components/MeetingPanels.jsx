@@ -59,6 +59,7 @@ export function SmartMeetingPanel({
   employees,
   meetings,
   activeMeeting,
+  meetingWaitingState,
   liveTranscript,
   onStartMeeting,
   onEndMeeting,
@@ -164,8 +165,21 @@ export function SmartMeetingPanel({
       {activeMeeting && activeMeeting.type === 'standard' && (
         <div className="live-meeting-box">
           <div className="live-badge">
-            <Volume2 size={14} /> ĐANG HỌP TRỰC TIẾP – PHÒNG HỌP HỘI ĐỒNG QUẢN TRỊ
+            <Volume2 size={14} />{' '}
+            {meetingWaitingState && !meetingWaitingState.allSeated
+              ? `ĐANG CHỜ NHÂN SỰ NGỒI VÀO GHẾ (${meetingWaitingState.seated}/${meetingWaitingState.total})...`
+              : 'ĐANG HỌP TRỰC TIẾP – PHÒNG HỌP HỘI ĐỒNG QUẢN TRỊ'}
           </div>
+          {meetingWaitingState && !meetingWaitingState.allSeated && (
+            <div className="hint-text" style={{ marginBottom: 8 }}>
+              Chờ toàn bộ thành viên ngồi ổn định vào ghế rồi mới bắt đầu phát biểu.
+              {meetingWaitingState.pendingNames?.length > 0 && (
+                <div style={{ marginTop: 4 }}>
+                  <strong>Còn đang đi vào:</strong> {meetingWaitingState.pendingNames.join(', ')}
+                </div>
+              )}
+            </div>
+          )}
           <div className="transcript-feed">
             {liveTranscript.map((line, i) => (
               <div key={i} className="transcript-line">
@@ -213,6 +227,7 @@ export function SmartMeetingPanel({
 export function EmergencyMeetingPanel({
   meetings,
   activeMeeting,
+  meetingWaitingState,
   liveTranscript,
   onStartMeeting,
   onEndMeeting,
@@ -274,8 +289,21 @@ export function EmergencyMeetingPanel({
       {activeMeeting && activeMeeting.type === 'emergency' && (
         <div className="live-meeting-box emergency">
           <div className="live-badge red">
-            <AlertTriangle size={14} /> BÁO ĐỘNG ĐỎ – ĐANG HỌP KHẨN CẤP TẦNG 4
+            <AlertTriangle size={14} />{' '}
+            {meetingWaitingState && !meetingWaitingState.allSeated
+              ? `BÁO ĐỘNG ĐỎ – ĐANG CHỜ VÀO GHẾ (${meetingWaitingState.seated}/${meetingWaitingState.total})...`
+              : 'BÁO ĐỘNG ĐỎ – ĐANG HỌP KHẨN CẤP TẦNG 4'}
           </div>
+          {meetingWaitingState && !meetingWaitingState.allSeated && (
+            <div className="hint-text" style={{ marginBottom: 8 }}>
+              Chờ toàn bộ Ban Ứng phó ngồi ổn định vào ghế rồi Giám đốc mới bắt đầu chỉ đạo.
+              {meetingWaitingState.pendingNames?.length > 0 && (
+                <div style={{ marginTop: 4 }}>
+                  <strong>Còn đang đi vào:</strong> {meetingWaitingState.pendingNames.join(', ')}
+                </div>
+              )}
+            </div>
+          )}
           <div className="transcript-feed">
             {liveTranscript.map((line, i) => (
               <div key={i} className="transcript-line">

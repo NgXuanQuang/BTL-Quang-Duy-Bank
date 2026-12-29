@@ -970,6 +970,54 @@ app.patch('/api/enterprise/:id', (req, res) => {
   }
 });
 
+// ================= BIRTHDAY EVENT HISTORY =================
+app.get('/api/birthday-events', (req, res) => {
+  try {
+    const rows = queryAll('SELECT * FROM birthday_events ORDER BY created_at DESC LIMIT 50');
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: 'Lỗi tải lịch sử sự kiện sinh nhật' });
+  }
+});
+
+app.post('/api/birthday-events', (req, res) => {
+  try {
+    const {
+      eventName = 'ĐẠI TIỆC SINH NHẬT THẦY LÊ TRUNG HIẾU',
+      honoree = 'Thầy Lê Trung Hiếu (Giảng viên Trường Đại học Đại Nam)',
+      eventDate = '29/12/2026',
+      status = 'Hoàn thành',
+      phasesCompleted = 8,
+      candlesBlown = 1,
+      cakeCut = 1,
+      wishesCount = 30,
+      notes = '',
+    } = req.body || {};
+    const id = `bday-${Date.now()}-${Math.floor(Math.random() * 999)}`;
+    runSql(
+      `INSERT INTO birthday_events
+        (id, event_name, honoree, event_date, status, phases_completed, candles_blown, cake_cut, wishes_count, notes, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        eventName,
+        honoree,
+        eventDate,
+        status,
+        Number(phasesCompleted) || 0,
+        candlesBlown ? 1 : 0,
+        cakeCut ? 1 : 0,
+        Number(wishesCount) || 0,
+        notes,
+        new Date().toISOString(),
+      ]
+    );
+    res.status(201).json(queryOne('SELECT * FROM birthday_events WHERE id = ?', [id]));
+  } catch (err) {
+    res.status(500).json({ error: 'Lỗi lưu lịch sử đại tiệc sinh nhật' });
+  }
+});
+
 // ================= AUTO MODE LOGS =================
 app.post('/api/auto-mode/log', (req, res) => {
   try {
@@ -987,6 +1035,12 @@ app.use('/api', (req, res) => {
   res.status(404).json({ error: 'API endpoint không tồn tại' });
 });
 
+// Serve public/audio directly as well so audio tracks always resolve in dev & production
+const publicAudioDir = path.join(__dirname, '..', 'public', 'audio');
+if (fs.existsSync(publicAudioDir)) {
+  app.use('/audio', express.static(publicAudioDir, { maxAge: '7d' }));
+}
+
 // Serve built production frontend if dist exists
 const distDir = path.join(__dirname, '..', 'dist');
 if (fs.existsSync(distDir)) {
@@ -995,7 +1049,7 @@ if (fs.existsSync(distDir)) {
       maxAge: NODE_ENV === 'production' ? '7d' : 0,
       setHeaders(res, filePath) {
         if (filePath.endsWith('index.html')) {
-          res.setHeader('Cache-Control', 'no-cache');
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         }
       },
     })

@@ -153,6 +153,16 @@ export default function TrafficAndVehicles({
       { axis: 'z', lane: -64.5, dir: 1, speed: 11.5, start: -95, type: 'sedan', color: '#0f172a' },
       { axis: 'z', lane: -59.5, dir: -1, speed: 15.5, start: -20, type: 'moto', color: '#ef4444' },
       { axis: 'z', lane: -59.5, dir: -1, speed: 13, start: 85, type: 'taxi', color: '#fef3c7' },
+      // Expanded Outer Ring Boulevards (South Z=145, North Z=-135, East X=145, West X=-145)
+      { axis: 'x', lane: 148.0, dir: 1, speed: 17.5, start: -155, type: 'sedan', color: '#dc2626' },
+      { axis: 'x', lane: 142.0, dir: -1, speed: 16.0, start: 130, type: 'sedan', color: '#eab308' },
+      { axis: 'x', lane: 148.0, dir: 1, speed: 19.0, start: 40, type: 'moto', color: '#0ea5e9' },
+      { axis: 'x', lane: -132.0, dir: 1, speed: 15.5, start: -120, type: 'sedan', color: '#f8fafc' },
+      { axis: 'x', lane: -138.0, dir: -1, speed: 12.0, start: 145, type: 'bus', color: '#0284c7' },
+      { axis: 'z', lane: 148.0, dir: -1, speed: 17.0, start: 110, type: 'sedan', color: '#1b2c4a' },
+      { axis: 'z', lane: 142.0, dir: 1, speed: 15.0, start: -115, type: 'taxi', color: '#fef3c7' },
+      { axis: 'z', lane: -148.0, dir: 1, speed: 16.5, start: -130, type: 'sedan', color: '#10b981' },
+      { axis: 'z', lane: -142.0, dir: -1, speed: 18.5, start: 90, type: 'moto', color: '#f59e0b' },
     ],
     []
   );
@@ -168,8 +178,8 @@ export default function TrafficAndVehicles({
     trafficData.forEach((v, idx) => {
       const grp = vehicleRefs.current[idx];
       if (!grp) return;
-      const span = 250;
-      const offset = ((v.start + 125 + t * v.speed * v.dir) % span + span) % span - 125;
+      const span = 380;
+      const offset = ((v.start + 190 + t * v.speed * v.dir) % span + span) % span - 190;
       if (v.axis === 'x') {
         grp.position.set(offset, 0.08, v.lane);
         grp.rotation.y = v.dir > 0 ? Math.PI / 2 : -Math.PI / 2;

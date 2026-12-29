@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * Lifelike Articulated Multi-Joint 3D Human Character Rig
  * - Full two-bone limbs: Hip -> Thigh -> Knee -> Shin -> Foot, Shoulder -> UpperArm -> Elbow -> Forearm -> Hand
  * - Pelvis bounce, hip sway, spinal counter-twist, breathing, head stabilization & expressive gestures
- * - Supports poses: 'idle' | 'walk' | 'sprint' | 'sit-type' | 'sit-wait' | 'speak' | 'wave'
+ * - Supports poses: 'idle' | 'walk' | 'sprint' | 'sit-type' | 'sit-wait' | 'sit-speak' | 'speak' | 'wave'
  */
 export default function RealisticHumanMesh({
   suitColor = '#1b2b44',
@@ -58,7 +58,8 @@ export default function RealisticHumanMesh({
     const isSprint = activePose === 'sprint';
     const isSitType = activePose === 'sit-type';
     const isSitWait = activePose === 'sit-wait';
-    const isSeated = isSitType || isSitWait;
+    const isSitSpeak = activePose === 'sit-speak';
+    const isSeated = isSitType || isSitWait || isSitSpeak;
     const isSpeaking = activePose === 'speak';
     const isWaving = activePose === 'wave';
 
@@ -176,6 +177,30 @@ export default function RealisticHumanMesh({
 
       headY = Math.sin(t * 0.55 + seed) * 0.24;
       headX = Math.sin(t * 0.4 + seed) * 0.04;
+    } else if (isSitSpeak) {
+      // Seated in meeting chair while actively speaking with expressive hand gestures & head nods
+      pelvisY = 0.54;
+      spineX = 0.06 + Math.sin(t * 2.2) * 0.025;
+      spineY = Math.sin(t * 1.4 + seed) * 0.08;
+
+      lHipX = -1.46;
+      rHipX = -1.46;
+      lKneeX = 1.46;
+      rKneeX = 1.46;
+      lFootX = 0;
+      rFootX = 0;
+
+      rShX = -0.62 + Math.sin(t * 4.5) * 0.2;
+      rShZ = -0.18 - Math.sin(t * 3.1) * 0.1;
+      rElbX = -1.08 + Math.cos(t * 5.0) * 0.24;
+
+      lShX = -0.38 + Math.cos(t * 3.6) * 0.14;
+      lShZ = 0.16 + Math.cos(t * 2.6) * 0.08;
+      lElbX = -0.88 + Math.sin(t * 3.9) * 0.18;
+
+      headX = Math.sin(t * 3.2) * 0.07;
+      headY = Math.sin(t * 1.8) * 0.16;
+      headZ = Math.sin(t * 1.5) * 0.04;
     } else if (isSpeaking) {
       // Expressive standing conversation / presenting with realistic hand gestures & head nods
       pelvisY = 0.88 + breathe * 0.3;
@@ -276,7 +301,7 @@ export default function RealisticHumanMesh({
 
     // Subtle speaking lip movement when conversing
     if (mouthRef.current) {
-      const targetMouthY = isSpeaking ? 0.9 + Math.abs(Math.sin(t * 11 + seed)) * 1.65 : 1.0;
+      const targetMouthY = isSpeaking || isSitSpeak ? 0.9 + Math.abs(Math.sin(t * 11 + seed)) * 1.65 : 1.0;
       mouthRef.current.scale.y = THREE.MathUtils.lerp(mouthRef.current.scale.y, targetMouthY, Math.min(1, dt * 18));
     }
 
@@ -331,15 +356,19 @@ export default function RealisticHumanMesh({
               <capsuleGeometry args={[0.058, 0.3, 8, 14]} />
               <meshStandardMaterial color={trouserColor} roughness={0.64} />
             </mesh>
-            {/* Ankle & Sculpted Leather Shoe */}
+            {/* Ankle & Sculpted Polished Leather Dress Shoe with Sole & Heel Welt */}
             <group ref={lFootRef} position={[0, -0.39, 0]}>
-              <mesh position={[0, -0.032, 0.042]} castShadow>
-                <boxGeometry args={[0.108, 0.068, 0.215]} />
-                <meshStandardMaterial color="#16110e" roughness={0.28} metalness={0.22} />
+              <mesh position={[0, -0.028, 0.042]} castShadow>
+                <boxGeometry args={[0.106, 0.056, 0.21]} />
+                <meshStandardMaterial color="#1f1713" roughness={0.22} metalness={0.26} />
               </mesh>
-              <mesh position={[0, -0.038, 0.145]} scale={[1.0, 0.62, 1.0]}>
-                <sphereGeometry args={[0.054, 10, 8]} />
-                <meshStandardMaterial color="#16110e" roughness={0.28} metalness={0.22} />
+              <mesh position={[0, -0.058, 0.044]}>
+                <boxGeometry args={[0.112, 0.018, 0.228]} />
+                <meshStandardMaterial color="#0b0d12" roughness={0.75} />
+              </mesh>
+              <mesh position={[0, -0.036, 0.145]} scale={[1.0, 0.62, 1.0]}>
+                <sphereGeometry args={[0.052, 10, 8]} />
+                <meshStandardMaterial color="#1f1713" roughness={0.22} metalness={0.26} />
               </mesh>
             </group>
           </group>
@@ -365,13 +394,17 @@ export default function RealisticHumanMesh({
               <meshStandardMaterial color={trouserColor} roughness={0.64} />
             </mesh>
             <group ref={rFootRef} position={[0, -0.39, 0]}>
-              <mesh position={[0, -0.032, 0.042]} castShadow>
-                <boxGeometry args={[0.108, 0.068, 0.215]} />
-                <meshStandardMaterial color="#16110e" roughness={0.28} metalness={0.22} />
+              <mesh position={[0, -0.028, 0.042]} castShadow>
+                <boxGeometry args={[0.106, 0.056, 0.21]} />
+                <meshStandardMaterial color="#1f1713" roughness={0.22} metalness={0.26} />
               </mesh>
-              <mesh position={[0, -0.038, 0.145]} scale={[1.0, 0.62, 1.0]}>
-                <sphereGeometry args={[0.054, 10, 8]} />
-                <meshStandardMaterial color="#16110e" roughness={0.28} metalness={0.22} />
+              <mesh position={[0, -0.058, 0.044]}>
+                <boxGeometry args={[0.112, 0.018, 0.228]} />
+                <meshStandardMaterial color="#0b0d12" roughness={0.75} />
+              </mesh>
+              <mesh position={[0, -0.036, 0.145]} scale={[1.0, 0.62, 1.0]}>
+                <sphereGeometry args={[0.052, 10, 8]} />
+                <meshStandardMaterial color="#1f1713" roughness={0.22} metalness={0.26} />
               </mesh>
             </group>
           </group>
@@ -439,11 +472,23 @@ export default function RealisticHumanMesh({
             <meshStandardMaterial color={isExecutive ? '#d4af37' : '#0f172a'} metalness={isExecutive ? 0.85 : 0.3} roughness={0.25} />
           </mesh>
 
-          {/* Gold Executive Lapel Pin & Folded Silk Pocket Square */}
+          {/* Gold Executive Lapel Pin, Folded Silk Pocket Square & DQ Bank Smart ID Badge */}
           <mesh position={[0.108, 0.34, 0.148]} rotation={[0, 0, -0.06]}>
             <boxGeometry args={[0.044, 0.018, 0.014]} />
             <meshStandardMaterial color={isExecutive ? '#f5d061' : '#f8fafc'} metalness={isExecutive ? 0.9 : 0.1} roughness={0.22} />
           </mesh>
+          {showTie && (
+            <group position={[-0.088, 0.24, 0.156]}>
+              <mesh>
+                <boxGeometry args={[0.044, 0.062, 0.008]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.3} />
+              </mesh>
+              <mesh position={[0, 0.018, 0.005]}>
+                <boxGeometry args={[0.04, 0.016, 0.003]} />
+                <meshStandardMaterial color={isExecutive ? '#d4af37' : '#0ea5e9'} emissive={isExecutive ? '#f59e0b' : '#0284c7'} emissiveIntensity={0.35} />
+              </mesh>
+            </group>
+          )}
           {isExecutive && (
             <mesh position={[-0.08, 0.36, 0.156]}>
               <sphereGeometry args={[0.014, 8, 8]} />
@@ -483,11 +528,21 @@ export default function RealisticHumanMesh({
                 <cylinderGeometry args={[0.016, 0.016, 0.012, 12]} />
                 <meshStandardMaterial color="#d4af37" metalness={0.92} roughness={0.16} />
               </mesh>
-              {/* Sculpted Hand */}
-              <mesh position={[0, -0.275, 0.01]} scale={[0.75, 1.15, 0.95]}>
-                <sphereGeometry args={[0.044, 10, 8]} />
-                <meshStandardMaterial color={skinTone} roughness={0.52} />
-              </mesh>
+              {/* Sculpted Left Hand with Palm, Fingers & Thumb */}
+              <group position={[0, -0.272, 0.01]}>
+                <mesh scale={[0.72, 1.05, 0.88]}>
+                  <sphereGeometry args={[0.04, 10, 8]} />
+                  <meshStandardMaterial color={skinTone} roughness={0.5} />
+                </mesh>
+                <mesh position={[0.012, -0.032, 0.012]} scale={[0.62, 0.95, 0.72]}>
+                  <boxGeometry args={[0.046, 0.056, 0.032]} />
+                  <meshStandardMaterial color={skinTone} roughness={0.52} />
+                </mesh>
+                <mesh position={[0.032, -0.01, 0.022]} rotation={[0.3, 0, -0.4]}>
+                  <capsuleGeometry args={[0.01, 0.028, 4, 6]} />
+                  <meshStandardMaterial color={skinTone} roughness={0.52} />
+                </mesh>
+              </group>
               {/* Optional Executive Leather Briefcase */}
               {hasBriefcase && (
                 <mesh position={[-0.02, -0.4, 0.02]} castShadow>
@@ -521,10 +576,21 @@ export default function RealisticHumanMesh({
                 <cylinderGeometry args={[0.042, 0.04, 0.036, 10]} />
                 <meshStandardMaterial color={shirtColor} roughness={0.4} />
               </mesh>
-              <mesh position={[0, -0.275, 0.01]} scale={[0.75, 1.15, 0.95]}>
-                <sphereGeometry args={[0.044, 10, 8]} />
-                <meshStandardMaterial color={skinTone} roughness={0.52} />
-              </mesh>
+              {/* Sculpted Right Hand with Palm, Fingers & Thumb */}
+              <group position={[0, -0.272, 0.01]}>
+                <mesh scale={[0.72, 1.05, 0.88]}>
+                  <sphereGeometry args={[0.04, 10, 8]} />
+                  <meshStandardMaterial color={skinTone} roughness={0.5} />
+                </mesh>
+                <mesh position={[-0.012, -0.032, 0.012]} scale={[0.62, 0.95, 0.72]}>
+                  <boxGeometry args={[0.046, 0.056, 0.032]} />
+                  <meshStandardMaterial color={skinTone} roughness={0.52} />
+                </mesh>
+                <mesh position={[-0.032, -0.01, 0.022]} rotation={[0.3, 0, 0.4]}>
+                  <capsuleGeometry args={[0.01, 0.028, 4, 6]} />
+                  <meshStandardMaterial color={skinTone} roughness={0.52} />
+                </mesh>
+              </group>
               {/* Glowing Electronic Receipt held cleanly in right hand */}
               {hasReceipt && (
                 <mesh position={[0, -0.27, 0.12]} rotation={[-0.35, 0, 0]}>
@@ -543,16 +609,31 @@ export default function RealisticHumanMesh({
             </mesh>
 
             <group ref={headRef} position={[0, 0.185, 0.01]}>
-              {/* Sculpted Oval Human Cranium & Jawline */}
-              <mesh castShadow scale={[0.88, 1.04, 0.94]}>
-                <sphereGeometry args={[0.148, 18, 16]} />
+              {/* Sculpted Oval Human Cranium, Chin & Natural Cheekbones */}
+              <mesh castShadow scale={[0.88, 1.05, 0.95]}>
+                <sphereGeometry args={[0.148, 20, 18]} />
+                <meshStandardMaterial color={skinTone} roughness={0.46} />
+              </mesh>
+              <mesh position={[0, -0.088, 0.056]} scale={[0.68, 0.62, 0.72]}>
+                <sphereGeometry args={[0.072, 12, 10]} />
+                <meshStandardMaterial color={skinTone} roughness={0.46} />
+              </mesh>
+              {/* Sculpted Nose Bridge & Rounded Nose Tip */}
+              <mesh position={[0, -0.004, 0.138]} rotation={[0.18, 0, 0]}>
+                <boxGeometry args={[0.02, 0.044, 0.024]} />
                 <meshStandardMaterial color={skinTone} roughness={0.48} />
               </mesh>
-              {/* Subtle Nose Bridge */}
-              <mesh position={[0, -0.005, 0.135]} rotation={[0.2, 0, 0]}>
-                <boxGeometry args={[0.022, 0.045, 0.026]} />
-                <meshStandardMaterial color={skinTone} roughness={0.5} />
+              <mesh position={[0, -0.024, 0.146]} scale={[1.15, 0.85, 0.9]}>
+                <sphereGeometry args={[0.013, 8, 8]} />
+                <meshStandardMaterial color={skinTone} roughness={0.48} />
               </mesh>
+              {/* Subtle Warm Cheek Glow */}
+              {[-0.068, 0.068].map((cx, ci) => (
+                <mesh key={ci} position={[cx, -0.022, 0.116]} scale={[1.1, 0.65, 0.35]}>
+                  <sphereGeometry args={[0.024, 8, 8]} />
+                  <meshStandardMaterial color="#e69e8e" transparent opacity={0.22} roughness={0.6} />
+                </mesh>
+              ))}
               {/* Left & Right Ears */}
               <mesh position={[-0.126, -0.005, -0.005]} scale={[0.45, 0.85, 0.7]}>
                 <sphereGeometry args={[0.032, 8, 8]} />
@@ -563,39 +644,57 @@ export default function RealisticHumanMesh({
                 <meshStandardMaterial color={skinTone} roughness={0.52} />
               </mesh>
 
-              {/* Expressive Blinking Eyes (White Sclera + Dark Iris) & Eyebrows */}
+              {/* Lifelike Blinking Eyes (Sclera + Dark Iris + Bright Specular Catchlight!) & Eyebrows */}
               {[-0.046, 0.046].map((ex, i) => (
                 <group key={i} position={[ex, 0.018, 0.126]}>
                   <group ref={i === 0 ? lEyeRef : rEyeRef}>
-                    <mesh scale={[1.15, 0.85, 0.6]}>
-                      <sphereGeometry args={[0.017, 8, 8]} />
-                      <meshStandardMaterial color="#f8fafc" roughness={0.2} />
+                    <mesh scale={[1.18, 0.86, 0.6]}>
+                      <sphereGeometry args={[0.017, 10, 10]} />
+                      <meshStandardMaterial color="#ffffff" roughness={0.14} />
                     </mesh>
                     <mesh position={[0, 0, 0.009]}>
-                      <sphereGeometry args={[0.01, 8, 8]} />
-                      <meshStandardMaterial color="#0f172a" roughness={0.15} />
+                      <sphereGeometry args={[0.0105, 10, 10]} />
+                      <meshStandardMaterial color="#18120e" roughness={0.1} metalness={0.15} />
+                    </mesh>
+                    {/* Tiny Specular Eye Catchlight */}
+                    <mesh position={[0.0035, 0.0035, 0.017]}>
+                      <sphereGeometry args={[0.0032, 6, 6]} />
+                      <meshBasicMaterial color="#ffffff" />
                     </mesh>
                   </group>
-                  {/* Eyebrow */}
-                  <mesh position={[0, 0.026, 0.004]} rotation={[0, 0, i === 0 ? 0.06 : -0.06]}>
-                    <boxGeometry args={[0.04, 0.009, 0.008]} />
-                    <meshStandardMaterial color={hairColor} roughness={0.8} />
+                  {/* Contoured Eyebrow */}
+                  <mesh position={[0, 0.026, 0.004]} rotation={[0, 0, i === 0 ? 0.08 : -0.08]}>
+                    <boxGeometry args={[0.042, 0.009, 0.008]} />
+                    <meshStandardMaterial color={hairColor} roughness={0.72} />
                   </mesh>
                 </group>
               ))}
 
-              {/* Subtle Animated Speaking Lips */}
-              <mesh ref={mouthRef} position={[0, -0.056, 0.128]}>
-                <boxGeometry args={[0.048, 0.01, 0.012]} />
-                <meshStandardMaterial color="#b47568" roughness={0.55} />
-              </mesh>
+              {/* Subtle Animated Speaking Upper & Lower Lips */}
+              <group ref={mouthRef} position={[0, -0.056, 0.129]}>
+                <mesh position={[0, 0.003, 0]}>
+                  <boxGeometry args={[0.046, 0.007, 0.012]} />
+                  <meshStandardMaterial color="#b46e62" roughness={0.45} />
+                </mesh>
+                <mesh position={[0, -0.004, 0.001]}>
+                  <boxGeometry args={[0.04, 0.007, 0.012]} />
+                  <meshStandardMaterial color="#c47e72" roughness={0.45} />
+                </mesh>
+              </group>
 
-              {/* Sculpted Rounded Organic Hair Volume (Zero blocky boxes from behind in Third Person!) */}
+              {/* Sculpted Rounded Organic Hair Volume + Sideburns */}
               <group>
-                {/* Upper & Rear Cranium Hair Dome */}
+                <mesh position={[-0.122, 0.028, 0.026]}>
+                  <boxGeometry args={[0.018, 0.068, 0.032]} />
+                  <meshStandardMaterial color={hairColor} roughness={0.62} />
+                </mesh>
+                <mesh position={[0.122, 0.028, 0.026]}>
+                  <boxGeometry args={[0.018, 0.068, 0.032]} />
+                  <meshStandardMaterial color={hairColor} roughness={0.62} />
+                </mesh>
                 <mesh position={[0, 0.036, -0.022]} scale={[0.94, 1.02, 1.02]}>
                   <sphereGeometry args={[0.154, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
-                  <meshStandardMaterial color={hairColor} roughness={0.72} />
+                  <meshStandardMaterial color={hairColor} roughness={0.58} metalness={0.08} />
                 </mesh>
                 {/* Smooth Rounded Back-of-Head & Nape Hair Contour */}
                 <mesh position={[0, 0.004, -0.045]} scale={[0.91, 0.96, 0.88]}>

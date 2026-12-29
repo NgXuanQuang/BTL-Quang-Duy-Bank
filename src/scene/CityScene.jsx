@@ -138,7 +138,7 @@ function DubaiSkyAtmosphere({ timeOfDay, weather }) {
   return (
     <group>
       <mesh>
-        <sphereGeometry args={[430, 32, 24]} />
+        <sphereGeometry args={[620, 32, 24]} />
         <meshBasicMaterial map={skyTex} side={THREE.BackSide} depthWrite={false} />
       </mesh>
       {(!isNight || isCloudy) && (
@@ -236,6 +236,8 @@ export default function CityScene({
   taskHighlightId,
   activeTaskFx,
   activeMeeting,
+  meetingReady = true,
+  meetingSeatedIdsRef,
   emergencyAlert,
   payrollActive,
   activeCustomerSim,
@@ -292,15 +294,15 @@ export default function CityScene({
   const shadowSize = graphicsQuality === 'high' ? 2048 : graphicsQuality === 'medium' ? 1024 : 512;
 
   const weatherSunMult = weather === 'rain' ? 0.52 : weather === 'cloudy' ? 0.68 : weather === 'fog' ? 0.78 : 1.0;
-  const fogNear = weather === 'fog' ? 42 : weather === 'rain' ? 95 : 210;
-  const fogFar = weather === 'fog' ? 210 : weather === 'rain' ? 310 : 480;
+  const fogNear = weather === 'fog' ? 50 : weather === 'rain' ? 115 : 260;
+  const fogFar = weather === 'fog' ? 240 : weather === 'rain' ? 380 : 680;
   const fogColor = weather === 'fog' ? (isNightLike ? '#1e293b' : '#cbd5e1') : weather === 'rain' ? '#475569' : sky.fog;
 
   return (
     <Canvas
       shadows={graphicsQuality !== 'low'}
       dpr={dpr}
-      camera={{ position: [0, 38, 114], fov: 44, near: 0.25, far: 740 }}
+      camera={{ position: [0, 38, 114], fov: 44, near: 0.25, far: 1200 }}
       gl={{
         antialias: graphicsQuality !== 'low',
         powerPreference: 'high-performance',
@@ -387,6 +389,7 @@ export default function CityScene({
         taskHighlightId={taskHighlightId}
         activeTaskFx={activeTaskFx}
         activeMeeting={activeMeeting}
+        meetingSeatedIdsRef={meetingSeatedIdsRef}
         payrollActive={payrollActive}
         activeCustomerSim={activeCustomerSim}
         activeVipGuest={activeVipGuest}
@@ -421,6 +424,7 @@ export default function CityScene({
         activeVipRide={activeVipRide}
         activeCustomerSim={activeCustomerSim}
         activeMeeting={activeMeeting}
+        meetingReady={meetingReady}
       />
 
       <TrafficAndVehicles

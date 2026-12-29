@@ -65,6 +65,7 @@ import {
   VehiclesControlPanel,
   CameraControlPanel,
 } from './components/OpenWorldHud';
+import BirthdayEvent from './birthday/BirthdayEvent';
 import { X } from 'lucide-react';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -110,7 +111,10 @@ export default function App() {
   const [enterpriseRecords, setEnterpriseRecords] = useState([]);
   const [autoModeLogs, setAutoModeLogs] = useState([]);
 
-  // UI & Navigation State (Start cleanly with unobstructed 3D viewport!)
+  // UI & Navigation State (Start cleanly with unobstructed 3D viewport! Also supports ?birthday=1 direct link)
+  const [birthdayMode, setBirthdayMode] = useState(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('birthday') === '1'
+  );
   const [activeModule, setActiveModule] = useState('overview');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [overviewSubTab, setOverviewSubTab] = useState('city'); // 'city' | 'rooms' | 'map'
@@ -160,6 +164,9 @@ export default function App() {
   const [taskHighlightId, setTaskHighlightId] = useState(null);
   const [activeTaskFx, setActiveTaskFx] = useState(null);
   const [activeMeeting, setActiveMeeting] = useState(null);
+  const [meetingWaitingState, setMeetingWaitingState] = useState(null);
+  const meetingSeatedIdsRef = useRef(new Set());
+  const employeesRef = useRef([]);
   const [liveTranscript, setLiveTranscript] = useState([]);
   const [emergencyBanner, setEmergencyBanner] = useState(null);
   const [payrollActive, setPayrollActive] = useState(false);
@@ -237,6 +244,53 @@ export default function App() {
   }, [simFollowThirdPerson]);
 
   const meetingAbortRef = useRef(false);
+
+  useEffect(() => {
+    employeesRef.current = employees;
+  }, [employees]);
+
+  // Wait strictly until EVERY summoned meeting attendee has physically walked to their chair, turned inward, and settled seated
+  const waitForMeetingAttendeesSeated = useCallback(
+    async (attendeeIds = [], { isAborted = () => false, isPaused = () => false, onProgress = null } = {}) => {
+      const empMap = new Map(employeesRef.current.map((e) => [e.id, e]));
+      const targetIds = [...new Set(attendeeIds)].filter((id) => empMap.size === 0 || empMap.has(id));
+      const total = targetIds.length;
+      if (total === 0) return true;
+
+      let lastSignature = '';
+      while (true) {
+        if (isAborted()) {
+          setMeetingWaitingState(null);
+          return false;
+        }
+        if (isPaused()) {
+          await wait(120);
+          continue;
+        }
+        const pendingIds = targetIds.filter((id) => !meetingSeatedIdsRef.current.has(id));
+        const seatedCount = total - pendingIds.length;
+        const pendingNames = pendingIds.map((id) => empMap.get(id)?.name || id);
+        const signature = `${seatedCount}:${pendingIds.join(',')}`;
+        if (signature !== lastSignature) {
+          lastSignature = signature;
+          const status = {
+            seated: seatedCount,
+            total,
+            pendingNames,
+            allSeated: pendingIds.length === 0,
+          };
+          setMeetingWaitingState(status);
+          if (onProgress) onProgress(status);
+        }
+        if (pendingIds.length === 0) {
+          setMeetingWaitingState({ seated: total, total, pendingNames: [], allSeated: true });
+          return true;
+        }
+        await wait(120);
+      }
+    },
+    []
+  );
 
   const showToast = useCallback((message, type = 'info') => {
     setToast({ message, type });
@@ -556,13 +610,13 @@ export default function App() {
     const targetRoom = ROOM_MAP[targetRoomId];
     const fy = getFloorY(4);
 
-    // Move camera directly into Boardroom / Emergency War Room on the 1 single floor
+    // Move camera directly into Boardroom / Emergency War Room framing doorway + all conference chairs
     setViewMode('open');
     setIsolatedFloor(4);
     setSelectedRoomId(targetRoomId);
     flyCamera(
-      [targetRoom.x + 3.5, fy + 12.0, targetRoom.z + 14.5],
-      [targetRoom.x, fy + 1.2, targetRoom.z]
+      [targetRoom.x + 1.5, fy + 13.5, targetRoom.z + 16.5],
+      [targetRoom.x, fy + 1.0, targetRoom.z]
     );
 
     if (isEmergency) {
@@ -572,15 +626,47 @@ export default function App() {
       voiceEngine.playChime();
     }
 
-    setActiveMeeting({ type, title, reason, priority, attendeeIds });
+    const uniqueAttendeeIds = [...new Set(attendeeIds)];
+    const initialPendingNames = uniqueAttendeeIds.map(
+      (id) => employeesRef.current.find((e) => e.id === id)?.name || id
+    );
+    meetingSeatedIdsRef.current = new Set();
+    setMeetingWaitingState({
+      seated: 0,
+      total: uniqueAttendeeIds.length,
+      pendingNames: initialPendingNames,
+      allSeated: false,
+    });
+    setActiveMeeting({
+      type,
+      title,
+      reason,
+      priority,
+      attendeeIds: uniqueAttendeeIds,
+      startedAt: Date.now(),
+    });
     setEmployees((prev) =>
-      prev.map((e) => (attendeeIds.includes(e.id) ? { ...e, status: 'Đang họp' } : e))
+      prev.map((e) => (uniqueAttendeeIds.includes(e.id) ? { ...e, status: 'Đang vào họp' } : e))
     );
 
-    // Wait briefly so 3D employees visibly walk into their conference chairs
-    await wait(1600);
+    showToast(`⏳ Đang chờ ${uniqueAttendeeIds.length} thành viên ngồi vào ghế phòng họp...`);
 
-    const findEmp = (id) => employees.find((e) => e.id === id);
+    // Strictly wait until EVERY attendee has walked in and sat down before anyone starts talking
+    const readyToSpeak = await waitForMeetingAttendeesSeated(uniqueAttendeeIds, {
+      isAborted: () => meetingAbortRef.current,
+    });
+    if (!readyToSpeak || meetingAbortRef.current) {
+      setMeetingWaitingState(null);
+      return;
+    }
+
+    setEmployees((prev) =>
+      prev.map((e) => (uniqueAttendeeIds.includes(e.id) ? { ...e, status: 'Đang họp' } : e))
+    );
+    voiceEngine.playChime();
+    showToast(`✅ Đủ ${uniqueAttendeeIds.length}/${uniqueAttendeeIds.length} thành viên đã ngồi ổn định — Bắt đầu cuộc họp!`, 'success');
+
+    const findEmp = (id) => employeesRef.current.find((e) => e.id === id);
     const director = findEmp('exec-1');
     const deputy = findEmp('exec-2');
 
@@ -725,6 +811,8 @@ export default function App() {
     // Return staff back to desks gracefully after meeting ends
     setTimeout(() => {
       setActiveMeeting(null);
+      setMeetingWaitingState(null);
+      meetingSeatedIdsRef.current = new Set();
       setEmergencyBanner(null);
       api.getEmployees().then(setEmployees).catch(() => {});
     }, 2200);
@@ -734,6 +822,8 @@ export default function App() {
     meetingAbortRef.current = true;
     voiceEngine.stopAll();
     setActiveMeeting(null);
+    setMeetingWaitingState(null);
+    meetingSeatedIdsRef.current = new Set();
     setEmergencyBanner(null);
     api.getEmployees().then(setEmployees).catch(() => {});
     showToast('Đã kết thúc cuộc họp, nhân sự trở về phòng ban.');
@@ -1025,8 +1115,21 @@ export default function App() {
     }, 2500);
   };
 
+  // Launch Dedicated 3D Birthday Gala for Thầy Lê Trung Hiếu (29/12/2026)
+  const handleOpenBirthdayEvent = () => {
+    voiceEngine.stopAll();
+    musicEngine.pause();
+    setDrawerOpen(false);
+    setActiveModal(null);
+    setBirthdayMode(true);
+  };
+
   // Module Navigation handler
   const handleSelectModule = (modId) => {
+    if (modId === 'birthday') {
+      handleOpenBirthdayEvent();
+      return;
+    }
     if (modId === 'fp-shortcut') {
       handleSelectCameraMode('fp');
       return;
@@ -1333,12 +1436,41 @@ export default function App() {
     await handleCheckinAll();
     if (!(await autoWait(2600))) return;
 
-    // Step 2: Brief Morning Standup Meeting in Boardroom
-    await pushAutoLog('08:30 Họp giao ban', 'Ban Lãnh đạo và các Trưởng phòng vào phòng họp giao ban đầu ngày.');
+    // Step 2: Brief Morning Standup Meeting in Boardroom (wait for everyone to sit down first!)
+    await pushAutoLog('08:30 Họp giao ban', 'Ban Lãnh đạo và các Trưởng phòng đang di chuyển vào phòng họp...');
     const brd = ROOM_MAP['f4-boardroom'];
-    flyCamera([brd.x + 4, 13, brd.z + 15], [brd.x, 1.2, brd.z]);
+    flyCamera([brd.x + 1.5, 13.5, brd.z + 16.5], [brd.x, 1.0, brd.z]);
     const briefIds = ['exec-1', 'exec-2', 'emp-10', 'emp-11', 'emp-19', 'emp-22', 'emp-27'];
-    setActiveMeeting({ type: 'standard', title: 'Họp giao ban Tự động Đầu ngày', attendeeIds: briefIds });
+    meetingSeatedIdsRef.current = new Set();
+    setMeetingWaitingState({
+      seated: 0,
+      total: briefIds.length,
+      pendingNames: briefIds.map((id) => employeesRef.current.find((e) => e.id === id)?.name || id),
+      allSeated: false,
+    });
+    setActiveMeeting({
+      type: 'standard',
+      title: 'Họp giao ban Tự động Đầu ngày',
+      attendeeIds: briefIds,
+      startedAt: Date.now(),
+    });
+    setEmployees((prev) =>
+      prev.map((e) => (briefIds.includes(e.id) ? { ...e, status: 'Đang vào họp' } : e))
+    );
+    const autoReady = await waitForMeetingAttendeesSeated(briefIds, {
+      isAborted: () => !autoRef.current.running,
+      isPaused: () => autoRef.current.paused,
+    });
+    if (!autoReady) {
+      setActiveMeeting(null);
+      setMeetingWaitingState(null);
+      return;
+    }
+    setEmployees((prev) =>
+      prev.map((e) => (briefIds.includes(e.id) ? { ...e, status: 'Đang họp' } : e))
+    );
+    voiceEngine.playChime();
+    await pushAutoLog('08:30 Họp giao ban', 'Đủ 7/7 thành viên đã ngồi vào ghế — bắt đầu họp giao ban đầu ngày.');
     await voiceEngine.speak({
       speaker: 'Nguyễn Xuân Quang',
       role: 'Giám đốc – Auto Mode',
@@ -1351,9 +1483,12 @@ export default function App() {
     });
     if (!(await autoWait(2200))) {
       setActiveMeeting(null);
+      setMeetingWaitingState(null);
       return;
     }
     setActiveMeeting(null);
+    setMeetingWaitingState(null);
+    meetingSeatedIdsRef.current = new Set();
 
     // Step 3: Auto Assign & Execute Task
     await pushAutoLog('09:30 Giao nhiệm vụ AI', 'Tự động giao nhiệm vụ rà soát tín dụng & tối ưu AI cho Hoàng Việt Anh.');
@@ -1416,6 +1551,8 @@ export default function App() {
     autoRef.current.paused = false;
     voiceEngine.stopAll();
     setActiveMeeting(null);
+    setMeetingWaitingState(null);
+    meetingSeatedIdsRef.current = new Set();
     setAutoModeState((s) => ({ ...s, running: false, paused: false, phaseLabel: 'Đã dừng Auto Mode' }));
     showToast('⏹ Đã dừng chế độ Tự Động Vận Hành.');
   };
@@ -2310,11 +2447,44 @@ export default function App() {
           }
           if (st.clearEmergency) setEmergencyBanner(null);
           if (st.summonMeeting && wf.attendees) {
+            const uniqueWfAttendees = [...new Set(wf.attendees)];
+            meetingSeatedIdsRef.current = new Set();
+            setMeetingWaitingState({
+              seated: 0,
+              total: uniqueWfAttendees.length,
+              pendingNames: uniqueWfAttendees.map((id) => employeesRef.current.find((e) => e.id === id)?.name || id),
+              allSeated: false,
+            });
             setActiveMeeting({
               type: wf.meetingType || 'standard',
               title: wf.title,
-              attendeeIds: wf.attendees,
+              attendeeIds: uniqueWfAttendees,
+              startedAt: Date.now(),
             });
+            setEmployees((prev) =>
+              prev.map((e) => (uniqueWfAttendees.includes(e.id) ? { ...e, status: 'Đang vào họp' } : e))
+            );
+            if (st.waitForMeetingSeated) {
+              const ready = await waitForMeetingAttendeesSeated(uniqueWfAttendees, {
+                isAborted: () => {
+                  const ctrl = simCtrlRefs.current[simId];
+                  return !ctrl || ctrl.stopped || ctrl.runId !== nextRunId;
+                },
+                isPaused: () => Boolean(simCtrlRefs.current[simId]?.paused),
+                onProgress: ({ seated, total, pendingNames }) => {
+                  updateSimState(simId, {
+                    log: `Bước ${idx + 1}/${totalSteps} • [${st.dept}] Đang chờ ngồi vào ghế (${seated}/${total})${pendingNames?.length ? ` — Còn: ${pendingNames.slice(0, 3).join(', ')}${pendingNames.length > 3 ? '...' : ''}` : ''}`,
+                  });
+                },
+              });
+              if (!ready) {
+                throw new Error('SIM_STOPPED');
+              }
+              setEmployees((prev) =>
+                prev.map((e) => (uniqueWfAttendees.includes(e.id) ? { ...e, status: 'Đang họp' } : e))
+              );
+              voiceEngine.playChime();
+            }
           }
           if (st.activatePayrollFx) setPayrollActive(true);
           if (st.deactivatePayrollFx) setPayrollActive(false);
@@ -2332,7 +2502,7 @@ export default function App() {
             });
           }
 
-          // 3D Realistic Articulated Customer / Candidate / VIP Guest choreography
+          // 3D Realistic Articulated Customer / Candidate / VIP Guest choreography (with exact corridor waypoints!)
           if (st.arriveVipGuest && st.customerPos) {
             setViewMode('open');
             setActiveVipRide(null);
@@ -2342,6 +2512,7 @@ export default function App() {
               stepIndex: idx,
               stepLabel: `${idx + 1}/${totalSteps}: ${st.title}`,
               targetPos: st.customerPos,
+              waypoints: st.waypoints || null,
               pose: st.customerPose || 'walk',
               facingY: st.customerFacingY,
               hasReceipt: Boolean(st.hasReceipt),
@@ -2354,6 +2525,7 @@ export default function App() {
               totalSteps,
               stepLabel: `${idx + 1}/${totalSteps}: ${st.title}`,
               targetPos: st.customerPos,
+              waypoints: st.waypoints || null,
               pose: st.customerPose || 'walk',
               facingY: st.customerFacingY,
               hasReceipt: Boolean(st.hasReceipt),
@@ -2473,6 +2645,8 @@ export default function App() {
         setActiveVipRide(null);
         setActiveVipGuest(null);
         setActiveMeeting(null);
+        setMeetingWaitingState(null);
+        meetingSeatedIdsRef.current = new Set();
         setEmergencyBanner(null);
         setPayrollActive(false);
         simActorPosRef.current.active = false;
@@ -2496,6 +2670,8 @@ export default function App() {
           setActiveVipRide(null);
           setActiveVipGuest(null);
           setActiveMeeting(null);
+          setMeetingWaitingState(null);
+          meetingSeatedIdsRef.current = new Set();
           setEmergencyBanner(null);
           setPayrollActive(false);
           simActorPosRef.current.active = false;
@@ -2509,7 +2685,7 @@ export default function App() {
         }
       }
     },
-    [flyCamera, playStepSfx, showToast, simWait, updateSimState]
+    [flyCamera, playStepSfx, showToast, simWait, updateSimState, waitForMeetingAttendeesSeated]
   );
 
   const handlePauseSim = useCallback(
@@ -2541,6 +2717,8 @@ export default function App() {
       setActiveVipRide(null);
       setActiveVipGuest(null);
       setActiveMeeting(null);
+      setMeetingWaitingState(null);
+      meetingSeatedIdsRef.current = new Set();
       setEmergencyBanner(null);
       setPayrollActive(false);
       updateSimState(simId, { status: 'stopped', log: '⏹ Đã dừng kịch bản theo yêu cầu.' });
@@ -2577,6 +2755,8 @@ export default function App() {
     setActiveVipRide(null);
     setActiveVipGuest(null);
     setActiveMeeting(null);
+    setMeetingWaitingState(null);
+    meetingSeatedIdsRef.current = new Set();
     setEmergencyBanner(null);
     setPayrollActive(false);
     setSimStates(buildInitialSimStates());
@@ -2590,6 +2770,19 @@ export default function App() {
 
   const selectedEmployee = employees.find((e) => e.id === selectedEmployeeId) || null;
   const activeNavMeta = NAV_MODULES.find((m) => m.id === activeModule);
+
+  // Render full-featured 3D Birthday Gala inside DUY QUANG BANK 1-Floor Grand Hall when launched!
+  if (birthdayMode) {
+    return (
+      <BirthdayEvent
+        employees={employees}
+        onExitToBank={() => {
+          setBirthdayMode(false);
+          showToast('🏦 Đã quay lại DUY QUANG BANK – Thành phố Ngân hàng AI 3D!');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -2620,6 +2813,8 @@ export default function App() {
           taskHighlightId={taskHighlightId}
           activeTaskFx={activeTaskFx}
           activeMeeting={activeMeeting}
+          meetingReady={Boolean(activeMeeting && (!meetingWaitingState || meetingWaitingState.allSeated))}
+          meetingSeatedIdsRef={meetingSeatedIdsRef}
           emergencyAlert={Boolean(emergencyBanner)}
           payrollActive={payrollActive}
           activeCustomerSim={activeCustomerSim}
@@ -2696,6 +2891,7 @@ export default function App() {
             setDrawerOpen(true);
           }}
           onOpenReceipts={() => setActiveModal('receipts')}
+          onOpenBirthdayEvent={handleOpenBirthdayEvent}
           onTriggerEmergencyQuick={() => {
             setActiveModule('meeting');
             setMeetingSubTab('emergency');
@@ -3014,6 +3210,7 @@ export default function App() {
                       employees={employees}
                       meetings={meetings}
                       activeMeeting={activeMeeting}
+                      meetingWaitingState={meetingWaitingState}
                       liveTranscript={liveTranscript}
                       onStartMeeting={handleStartMeeting}
                       onEndMeeting={handleEndMeeting}
@@ -3022,6 +3219,7 @@ export default function App() {
                     <EmergencyMeetingPanel
                       meetings={meetings}
                       activeMeeting={activeMeeting}
+                      meetingWaitingState={meetingWaitingState}
                       liveTranscript={liveTranscript}
                       onStartMeeting={handleStartMeeting}
                       onEndMeeting={handleEndMeeting}
@@ -3239,6 +3437,7 @@ export default function App() {
         }}
         onResetJourney={handleResetCustomerJourney}
         onOpenReceipts={() => setActiveModal('receipts')}
+        onOpenBirthdayEvent={handleOpenBirthdayEvent}
         onToggleVoice={() => setVoiceEnabled((v) => !v)}
         onToggleSfx={() => setSfxEnabled((v) => !v)}
         onOpenEscMenu={() => setActiveModal('esc')}
@@ -3341,6 +3540,7 @@ export default function App() {
           setDrawerOpen(true);
         }}
         onOpenReceipts={() => setActiveModal('receipts')}
+        onOpenBirthdayEvent={handleOpenBirthdayEvent}
         onToggleVoice={() => setVoiceEnabled((v) => !v)}
         onToggleSfx={() => setSfxEnabled((v) => !v)}
       />
@@ -3354,6 +3554,7 @@ export default function App() {
         activeTaskFx={activeTaskFx}
         payrollStage={payrollStage}
         activeMeeting={activeMeeting}
+        meetingWaitingState={meetingWaitingState}
         liveTranscript={liveTranscript}
       />
 

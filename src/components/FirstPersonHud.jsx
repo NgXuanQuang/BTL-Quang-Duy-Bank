@@ -44,6 +44,7 @@ export default function FirstPersonHud({
   onAutoRunCustomerJourney,
   onResetJourney,
   onOpenReceipts,
+  onOpenBirthdayEvent,
   onToggleVoice,
   onToggleSfx,
   onOpenEscMenu,
@@ -143,6 +144,14 @@ export default function FirstPersonHud({
 
       {/* Top-Center Mode & Quick Control Strip */}
       <div className="fp-top-strip">
+        <button
+          className="fp-chip bday-fp-chip"
+          onClick={onOpenBirthdayEvent}
+          title="Mở Đại tiệc Sinh nhật 3D – Thầy Lê Trung Hiếu (29/12/2026)"
+        >
+          🎂 Sinh nhật Thầy Hiếu
+        </button>
+
         <span className="fp-mode-badge">
           {cameraMode === 'fp' ? <Eye size={14} /> : <User size={14} />}
           {cameraMode === 'fp' ? 'Góc nhìn T1 (First Person)' : 'Góc nhìn T3 (Third Person)'}

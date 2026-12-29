@@ -1507,4 +1507,31 @@ export const localBackend = {
     saveState();
     return clone(row);
   },
+
+  async getBirthdayEvents() {
+    const s = loadState();
+    if (!Array.isArray(s.birthdayEvents)) s.birthdayEvents = [];
+    return clone(s.birthdayEvents);
+  },
+
+  async saveBirthdayEvent(payload = {}) {
+    const s = loadState();
+    if (!Array.isArray(s.birthdayEvents)) s.birthdayEvents = [];
+    const row = {
+      id: `bday-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+      event_name: payload.eventName || 'ĐẠI TIỆC SINH NHẬT THẦY LÊ TRUNG HIẾU',
+      honoree: payload.honoree || 'Thầy Lê Trung Hiếu',
+      event_date: payload.eventDate || '29/12/2026',
+      status: payload.status || 'Hoàn thành',
+      phases_completed: Number(payload.phasesCompleted || 8),
+      candles_blown: payload.candlesBlown ? 1 : 0,
+      cake_cut: payload.cakeCut ? 1 : 0,
+      wishes_count: Number(payload.wishesCount || 30),
+      notes: payload.notes || '',
+      created_at: new Date().toISOString(),
+    };
+    s.birthdayEvents.unshift(row);
+    saveState();
+    return clone(row);
+  },
 };

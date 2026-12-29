@@ -44,11 +44,13 @@ import {
   Camera,
   Shield,
   Compass,
+  Cake,
 } from 'lucide-react';
 import { exportReceiptPDF } from '../services/exportEngine';
 
-// Section 13 Open-World Menu + Full Enterprise Modules preserved cleanly!
+// Section 13 Open-World Menu + Dedicated Birthday Gala + Full Enterprise Modules preserved cleanly!
 export const NAV_MODULES = [
+  { id: 'birthday', label: 'Sinh nhật 🎂', icon: Cake, highlight: true },
   { id: 'overview', label: 'Open World', icon: Globe },
   { id: 'fp-shortcut', label: 'First Person', icon: Eye },
   { id: 'tp-shortcut', label: 'Third Person', icon: User },
@@ -94,6 +96,7 @@ export function TopHeader({
   onSelectCameraMode,
   onOpenSimCenter,
   onOpenReceipts,
+  onOpenBirthdayEvent,
   onTriggerEmergencyQuick,
 }) {
   return (
@@ -135,8 +138,15 @@ export function TopHeader({
         </div>
       </div>
 
-      {/* CENTER: Quick 5-Mode Camera & Simulation Bar */}
+      {/* CENTER: Big Birthday Gala Launch Button + Quick Camera & Simulation Bar */}
       <div className="header-center-pills">
+        <button
+          className="hud-pill bday-launch-btn"
+          onClick={onOpenBirthdayEvent}
+          title="Mở Đại tiệc Sinh nhật 3D – Thầy Lê Trung Hiếu (29/12/2026)"
+        >
+          🎂 TỔ CHỨC SINH NHẬT THẦY HIẾU
+        </button>
         <button
           className={`hud-pill ${cameraMode === 'tp' ? 'emerald-active' : 'gold'}`}
           onClick={() => onSelectCameraMode('tp')}
@@ -196,7 +206,7 @@ export function LeftNavRail({
           return (
             <button
               key={m.id}
-              className={`rail-btn ${isActive ? 'active' : ''} ${m.danger ? 'danger' : ''}`}
+              className={`rail-btn ${isActive ? 'active' : ''} ${m.danger ? 'danger' : ''} ${m.highlight ? 'bday-rail-highlight' : ''}`}
               onClick={() => onSelectModule(m.id)}
               title={m.label}
             >
@@ -340,6 +350,7 @@ export function SimulationLiveHud({
   activeTaskFx,
   payrollStage,
   activeMeeting,
+  meetingWaitingState,
   liveTranscript,
 }) {
   const hasAny = Boolean(
@@ -430,14 +441,38 @@ export function SimulationLiveHud({
       {activeMeeting && (
         <div className={`sim-hud-card ${activeMeeting.type === 'emergency' ? 'red' : 'gold'}`}>
           <div className="sim-hud-head">
-            <Video size={14} /> {activeMeeting.type === 'emergency' ? 'HỌP KHẨN CẤP TRỰC TIẾP' : 'HỌP HỘI ĐỒNG QUẢN TRỊ'} ({liveTranscript.length}/6)
+            <Video size={14} /> {activeMeeting.type === 'emergency' ? 'HỌP KHẨN CẤP TRỰC TIẾP' : 'HỌP HỘI ĐỒNG QUẢN TRỊ'}{' '}
+            {meetingWaitingState && !meetingWaitingState.allSeated
+              ? `(${meetingWaitingState.seated}/${meetingWaitingState.total} đã ngồi)`
+              : `(${liveTranscript.length}/6)`}
           </div>
           <div className="sim-hud-title">{activeMeeting.title}</div>
           <div className="sim-hud-sub">
-            Thành phần: {activeMeeting.attendeeIds?.length || 0} lãnh đạo & trưởng phòng tại phòng họp
+            {meetingWaitingState && !meetingWaitingState.allSeated ? (
+              <>
+                ⏳ Đang chờ ngồi đủ ghế ({meetingWaitingState.seated}/{meetingWaitingState.total}) rồi mới bắt đầu nói chuyện...
+                {meetingWaitingState.pendingNames?.length > 0 && (
+                  <div style={{ marginTop: 3, fontSize: 11, opacity: 0.9 }}>
+                    Đang đi vào: {meetingWaitingState.pendingNames.slice(0, 4).join(', ')}
+                    {meetingWaitingState.pendingNames.length > 4 ? ` +${meetingWaitingState.pendingNames.length - 4}` : ''}
+                  </div>
+                )}
+              </>
+            ) : (
+              `Thành phần: ${activeMeeting.attendeeIds?.length || 0} lãnh đạo & trưởng phòng đã ngồi ổn định`
+            )}
           </div>
           <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${Math.min(100, (liveTranscript.length / 6) * 100)}%` }} />
+            <div
+              className="progress-fill"
+              style={{
+                width: `${
+                  meetingWaitingState && !meetingWaitingState.allSeated
+                    ? Math.round((meetingWaitingState.seated / Math.max(1, meetingWaitingState.total)) * 100)
+                    : Math.min(100, (liveTranscript.length / 6) * 100)
+                }%`,
+              }}
+            />
           </div>
         </div>
       )}

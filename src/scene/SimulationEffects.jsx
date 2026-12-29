@@ -184,7 +184,7 @@ function CustomerGuidePath({ activeCustomerSim }) {
 }
 
 // 5. Floating Holographic Meeting Analytics / Emergency Crisis Radar Orb
-function MeetingHologramFX({ activeMeeting }) {
+function MeetingHologramFX({ activeMeeting, meetingReady }) {
   const orbRef = useRef();
   const ringRef = useRef();
 
@@ -199,7 +199,7 @@ function MeetingHologramFX({ activeMeeting }) {
     }
   });
 
-  if (!activeMeeting) return null;
+  if (!activeMeeting || !meetingReady) return null;
   const isEmergency = activeMeeting.type === 'emergency';
   const room = ROOM_MAP[isEmergency ? 'f4-emergency' : 'f4-boardroom'];
   if (!room) return null;
@@ -245,6 +245,7 @@ export default function SimulationEffects({
   activeVipRide,
   activeCustomerSim,
   activeMeeting,
+  meetingReady = true,
 }) {
   return (
     <group>
@@ -252,7 +253,7 @@ export default function SimulationEffects({
       <TaskDirectiveFX taskFx={activeTaskFx} />
       <VipRouteRibbon activeVipRide={activeVipRide} />
       <CustomerGuidePath activeCustomerSim={activeCustomerSim} />
-      <MeetingHologramFX activeMeeting={activeMeeting} />
+      <MeetingHologramFX activeMeeting={activeMeeting} meetingReady={meetingReady} />
     </group>
   );
 }

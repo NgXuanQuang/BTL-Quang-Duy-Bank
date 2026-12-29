@@ -69,11 +69,15 @@ const VEHICLE_OBSTACLES = [
   { minX: -102, maxX: -76, minZ: -44, maxZ: -4 },       // West Villas
   { minX: 76, maxX: 102, minZ: -44, maxZ: -4 },         // East Villas
   { minX: 74, maxX: 114, minZ: 24, maxZ: 92 },          // Fun Park & Entertainment
+  { minX: 158, maxX: 206, minZ: -176, maxZ: -128 },     // Burj DQ Megatall Spire
+  { minX: 162, maxX: 190, minZ: -38, maxZ: 36 },        // DQ Twin Financial Towers
+  { minX: -202, maxX: -110, minZ: 129, maxZ: 175 },     // Dubai Marina Canal
+  { minX: 128, maxX: 188, minZ: 118, maxZ: 178 },       // Dubai Opera Dome
 ];
 
 function resolveVehicleCollision(currX, currZ, nextX, nextZ, radius = 1.6) {
-  const cx = Math.max(-135, Math.min(135, nextX));
-  const cz = Math.max(-88, Math.min(108, nextZ));
+  const cx = Math.max(-205, Math.min(205, nextX));
+  const cz = Math.max(-175, Math.min(205, nextZ));
 
   const hits = (px, pz) => {
     for (let i = 0; i < VEHICLE_OBSTACLES.length; i++) {

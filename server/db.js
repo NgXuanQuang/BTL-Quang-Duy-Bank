@@ -350,6 +350,20 @@ export async function initDatabase() {
       message TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS birthday_events (
+      id TEXT PRIMARY KEY,
+      event_name TEXT NOT NULL,
+      honoree TEXT NOT NULL,
+      event_date TEXT NOT NULL,
+      status TEXT NOT NULL,
+      phases_completed INTEGER DEFAULT 0,
+      candles_blown INTEGER DEFAULT 0,
+      cake_cut INTEGER DEFAULT 0,
+      wishes_count INTEGER DEFAULT 0,
+      notes TEXT DEFAULT '',
+      created_at TEXT NOT NULL
+    );
   `);
 
   seedInitialData();

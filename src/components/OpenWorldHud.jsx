@@ -40,27 +40,46 @@ export function MiniMapRadar({
         const W = cvs.width;
         const H = cvs.height;
 
-        // World coordinate mapper: X in [-115..115], Z in [-75..105]
-        const toX = (wx) => ((wx + 115) / 230) * W;
-        const toY = (wz) => ((wz + 75) / 180) * H;
+        // Expanded Metropolis coordinate mapper: X in [-195..195], Z in [-165..185]
+        const toX = (wx) => ((wx + 195) / 390) * W;
+        const toY = (wz) => ((wz + 165) / 350) * H;
 
         // Dark sleek radar background
         ctx.fillStyle = '#071329';
         ctx.fillRect(0, 0, W, H);
 
-        // Roads (North/South Boulevards + East/West Avenues)
+        // Inner & Outer Ring Roads
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(0, toY(64), W, toY(76) - toY(64));
-        ctx.fillRect(0, toY(-66), W, toY(-54) - toY(-66));
-        ctx.fillRect(toX(-67.5), 0, toX(-56.5) - toX(-67.5), H);
-        ctx.fillRect(toX(56.5), 0, toX(67.5) - toX(56.5), H);
+        ctx.fillRect(0, toY(64), W, Math.max(3, toY(76) - toY(64)));
+        ctx.fillRect(0, toY(-66), W, Math.max(3, toY(-54) - toY(-66)));
+        ctx.fillRect(toX(-67.5), 0, Math.max(3, toX(-56.5) - toX(-67.5)), H);
+        ctx.fillRect(toX(56.5), 0, Math.max(3, toX(67.5) - toX(56.5)), H);
+        // Outer Ring Boulevards
+        ctx.fillStyle = '#152238';
+        ctx.fillRect(0, toY(139), W, 3);
+        ctx.fillRect(0, toY(-141), W, 3);
+        ctx.fillRect(toX(-151), 0, 3, H);
+        ctx.fillRect(toX(139), 0, 3, H);
+
+        // Dubai Marina Canal (South-West Turquoise Basin)
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.55)';
+        ctx.fillRect(toX(-195), toY(134), toX(-115) - toX(-195), toY(170) - toY(134));
+        // Burj DQ Spire & Opera Dome & Twin Towers
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(toX(170), toY(-162), 7, 7);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(toX(166), toY(-30), 6, 18);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(toX(158), toY(148), 5, 0, Math.PI * 2);
+        ctx.fill();
 
         // DUY QUANG BANK 1-Floor Footprint (Gold border)
         const bx = toX(-46.5);
         const by = toY(-38.5);
         const bw = toX(46.5) - bx;
         const bh = toY(36.5) - by;
-        ctx.fillStyle = 'rgba(14, 165, 233, 0.28)';
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.32)';
         ctx.fillRect(bx, by, bw, bh);
         ctx.strokeStyle = '#f5d061';
         ctx.lineWidth = 1.6;
@@ -68,21 +87,21 @@ export function MiniMapRadar({
 
         // Label DQ BANK
         ctx.fillStyle = '#fde68a';
-        ctx.font = 'bold 8px sans-serif';
+        ctx.font = 'bold 7.5px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('DQ BANK', toX(0), toY(-1));
 
         // Central Fountain
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.arc(toX(0), toY(54.4), 5, 0, Math.PI * 2);
+        ctx.arc(toX(0), toY(54.4), 3.6, 0, Math.PI * 2);
         ctx.fill();
 
         // DQ Coffee & Dubai Mart markers
         ctx.fillStyle = '#fbbf24';
-        ctx.fillRect(toX(32), toY(82), 10, 7);
+        ctx.fillRect(toX(32), toY(82), 6, 5);
         ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(toX(-50), toY(82), 10, 7);
+        ctx.fillRect(toX(-50), toY(82), 6, 5);
 
         // Drivable Vehicles (Gold dots)
         if (vehiclesPosRef?.current) {
